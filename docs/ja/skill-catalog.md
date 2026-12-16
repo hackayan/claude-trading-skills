@@ -10,7 +10,7 @@ permalink: /ja/skill-catalog/
 # スキル一覧
 {: .no_toc }
 
-全83個のClaude Trading Skillsをカテゴリ別に紹介します。各スキルのAPI要件バッジで、利用に必要な外部サービスをすぐに確認できます。
+全84個のClaude Trading Skillsをカテゴリ別に紹介します。各スキルのAPI要件バッジで、利用に必要な外部サービスをすぐに確認できます。
 {: .fs-6 .fw-300 }
 
 > 検索は英語スキル名（"CANSLIM", "VCP", "FinViz"等）での検索を推奨します。日本語の部分一致検索は制限があります。
@@ -79,6 +79,7 @@ permalink: /ja/skill-catalog/
 | `futures-position-sizer` | `workflow_step` | — |
 | `fxmacrodata-calendar` | `standalone` | Fetches official macro calendar data directly for event-risk planning. |
 | `ibd-distribution-day-monitor` | `standalone` | Runs an independent distribution-day risk assessment for QQQ or SPY. |
+| `india-market-adapter` | `standalone` | Builds NSE inputs for the existing breadth, uptrend, VCP and RS skills and adds INR cost, sizing and read-only Dhan portfolio tools. |
 | `institutional-flow-tracker` | `standalone` | Produces an independent institutional ownership and flow assessment on demand. |
 | `kanchi-dividend-review-monitor` | `workflow_step` | — |
 | `kanchi-dividend-sop` | `workflow_step` | — |
@@ -165,6 +166,7 @@ permalink: /ja/skill-catalog/
 | **[Market Breadth Analyzer]({{ '/ja/skills/market-breadth-analyzer/' | relative_url }})** | TraderMontyの公開CSVデータで6コンポーネントスコアリング（0-100）の市場幅評価 | <span class="badge badge-free">API不要</span> |
 | **[Breakout Breadth Analyzer]({{ '/ja/skills/breakout-breadth-analyzer/' | relative_url }})** | 米国株で直近に63営業日の高値を終値で上抜けた銘柄のうち、5営業日後にコスト控除後も利益が残った割合を、指定日の寄り前に分かる直近20営業日分で集計し、その前の20営業日と比べる。イベントCSVからの研究再現、ローカル日足と時点別の銘柄リストからの検出、FMPでの日次更新に対応。過去のイベントの割合であり、確率や買いシグナルではない。experimental | <span class="badge badge-optional">FMP任意</span> |
 | **Uptrend Analyzer** | 約2,800銘柄・11セクターの上昇トレンド比率を5コンポーネント複合スコアで診断 | <span class="badge badge-free">API不要</span> |
+| **[India Market Adapter]({{ '/ja/skills/india-market-adapter/' | relative_url }})** | NSEの公開アーカイブから、ポイントインタイムのユニバースとコーポレートアクション調整を行い、市場幅・上昇トレンド・VCP・RSの各ルーチンをインド株で実行。Dhan向けのルピー建て手数料・サイズ計算と読み取り専用の保有銘柄レビュー付き。発注コードなし（実験的） | <span class="badge badge-free">API不要</span> |
 | **Macro Regime Detector** | クロスアセット比率分析で構造的マクロレジーム転換（1-2年ホライズン）を検出 | <span class="badge badge-optional">FMP任意</span> |
 | **[US Market Bubble Detector]({{ '/ja/skills/us-market-bubble-detector/' | relative_url }})** | ミンスキー/キンドルバーガーフレームワークの8指標バブルメーター。ステージ別プレイブック付き | <span class="badge badge-free">API不要</span> |
 | **Market Top Detector** | O'NeilのDistribution Days、MinerviniのLeading Stock劣化、Defensive Rotationで天井確率を検出 | <span class="badge badge-api">FMP必須</span> |
@@ -405,5 +407,6 @@ permalink: /ja/skill-catalog/
 | VCP Screener | 必須 | - | - |
 | Volatility Target Sizer | - | - | - |
 | Weekly Performance Digest | - | - | - |
+| India Market Adapter | - | - | - |
 
 「-」は不要を意味します。「必須」はそのプロバイダーなしでは実行できないこと、「推奨」は代替手段があるものの優先される経路であること、「任意」は機能強化にのみ使用することを意味します。

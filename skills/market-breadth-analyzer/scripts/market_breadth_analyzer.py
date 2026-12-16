@@ -28,6 +28,7 @@ import os
 import sys
 from datetime import datetime, timezone
 from uuid import uuid4
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 # Add parent directory to path for imports
 sys.path.insert(0, os.path.dirname(__file__))
@@ -60,12 +61,18 @@ def parse_arguments():
     parser.add_argument(
         "--detail-url",
         default=DEFAULT_DETAIL_URL,
-        help="URL for detail CSV (market_breadth_data.csv)",
+        help="URL or local path for detail CSV (market_breadth_data.csv)",
     )
     parser.add_argument(
         "--summary-url",
         default=DEFAULT_SUMMARY_URL,
-        help="URL for summary CSV (market_breadth_summary.csv)",
+        help="URL or local path for summary CSV (market_breadth_summary.csv)",
+    )
+    parser.add_argument(
+        "--market-timezone",
+        default="America/New_York",
+        help="IANA timezone of the CSV market dates (default America/New_York; "
+        "Asia/Kolkata for NSE breadth)",
     )
     parser.add_argument(
         "--output-dir",
@@ -74,7 +81,17 @@ def parse_arguments():
     )
 
     parser.add_argument("--run-id", default=None, help="Shared workflow run identifier")
-    return parser.parse_args()
+    args = parser.parse_args()
+    try:
+        ZoneInfo(args.market_timezone)
+    except ZoneInfoNotFoundError:
+        parser.error(
+            f"--market-timezone {args.market_timezone!r} not found; it is not an IANA name, "
+            "or this system lacks timezone data (pip install tzdata on Windows)"
+        )
+    except ValueError:
+        parser.error(f"--market-timezone {args.market_timezone!r} is not an IANA timezone")
+    return args
 
 
 def main():
@@ -108,6 +125,7 @@ def main():
         retrieved_at=datetime.now(timezone.utc).isoformat(),
         as_of=detail_rows[-1].get("Date"),
         run_id=args.run_id or uuid4().hex,
+        timezone_name=args.market_timezone,
     )
 
     provenance["auxiliary_sources"] = [

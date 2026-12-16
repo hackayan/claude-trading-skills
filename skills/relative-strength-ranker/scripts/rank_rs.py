@@ -73,7 +73,8 @@ def _symbol(value):
     if not isinstance(value, str):
         raise InputError("Symbols must be strings")
     value = value.strip().upper()
-    if not re.fullmatch(r"[A-Z0-9^][A-Z0-9.^=_-]{0,39}", value):
+    # "&" appears in NSE tickers (M&M, J&KBANK); it is escaped like any text in reports.
+    if not re.fullmatch(r"[A-Z0-9^][A-Z0-9.^=_&-]{0,39}", value):
         raise InputError("Invalid symbol syntax")
     return value
 

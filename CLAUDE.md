@@ -264,6 +264,7 @@ The table below is **auto-generated** from `skills-index.yaml` by `scripts/gener
 | **Finviz Screener** | ❌ Not used | 🟡 Optional | ❌ Not used | FINVIZ Elite API |
 | **Futures Position Sizer** | ❌ Not used | ❌ Not used | ❌ Not used | Pure calculation; consumes contrarian-setup-gate's READY_FOR_PLAN report or explicit direction/entry/stop flags; works offline |
 | **IBD Distribution Day Monitor** | ✅ Required | ❌ Not used | ❌ Not used | Financial Modeling Prep API; SPY works on a Basic key, but QQQ history can be refused (HTTP 402/403) and needs a paid FMP plan |
+| **India Market Adapter** | ❌ Not used | ❌ Not used | ❌ Not used | NSE cash-market bhavcopy, index closes and corporate-action (PR) archives; no API key; sequential, rate-limited downloads; Read-only GET /v2/holdings on Dhan's free Trading API (DHAN_ACCESS_TOKEN from the local environment); no order code; Panel adjustment, breadth/uptrend CSVs, charges and sizing run offline on the cache |
 | **Institutional Flow Tracker** | ✅ Required | ❌ Not used | ❌ Not used | Financial Modeling Prep API; 13F institutional-ownership data needs a paid FMP plan and is empty on a Basic key |
 | **Kanchi Dividend Review Monitor** | 🟡 Optional (Recommended) | ❌ Not used | ❌ Not used | Dividend / price monitoring via FMP |
 | **Kanchi Dividend SOP** | 🟡 Optional (Recommended) | ❌ Not used | ❌ Not used | US dividend stock data via FMP |

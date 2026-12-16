@@ -13,9 +13,14 @@ Data sources:
 import csv
 import io
 import math
+import os
+import re
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Optional
+from urllib.parse import urlsplit
+from urllib.request import url2pathname
 
 import requests
 
@@ -39,8 +44,40 @@ DETAIL_COLUMNS = {
 
 TIMEOUT = 30
 
+_URL_SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*://")
+
 SUMMARY_COLUMNS = ("Metric", "Value")
 REQUIRED_SUMMARY_METRICS = ("Average Peaks (200MA)", "Average Troughs (8MA < 0.4)")
+
+
+def is_local_source(source: str) -> bool:
+    """True for a filesystem path or file:// URL (locally generated CSVs, e.g. NSE breadth)."""
+    return source.startswith("file://") or not _URL_SCHEME.match(source)
+
+
+def _local_path(source: str) -> Path:
+    if source.startswith("file://"):
+        return Path(url2pathname(urlsplit(source).path))
+    return Path(source)
+
+
+def _fetch_text(source: str, label: str) -> Optional[str]:
+    """Return the CSV body from an http(s) URL or a local path; report failures once."""
+    if is_local_source(source):
+        try:
+            return _local_path(source).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as e:
+            print("FAILED")
+            print(f"ERROR: Failed to read {label} from {source}: {e}", file=sys.stderr)
+            return None
+    try:
+        resp = requests.get(source, timeout=TIMEOUT)
+        resp.raise_for_status()
+    except requests.RequestException as e:
+        print("FAILED")
+        print(f"ERROR: Failed to fetch {label}: {e}", file=sys.stderr)
+        return None
+    return resp.text
 
 
 def _open_reader(text: str) -> csv.DictReader:
@@ -96,15 +133,11 @@ def fetch_detail_csv(
     Returns list of dicts sorted by date ascending (oldest first).
     """
     print(f"  Fetching detail CSV from {url}...", end=" ", flush=True)
-    try:
-        resp = requests.get(url, timeout=TIMEOUT)
-        resp.raise_for_status()
-    except requests.RequestException as e:
-        print("FAILED")
-        print(f"ERROR: Failed to fetch detail CSV: {e}", file=sys.stderr)
+    text = _fetch_text(url, "detail CSV")
+    if text is None:
         return []
 
-    parsed = _read_csv(resp.text, "market_breadth_data.csv")
+    parsed = _read_csv(text, "market_breadth_data.csv")
     if parsed is None:
         return []
     fieldnames, raw_rows = parsed
@@ -145,15 +178,11 @@ def fetch_summary_csv(url: str = DEFAULT_SUMMARY_URL) -> dict[str, str]:
     Returns dict mapping Metric -> Value.
     """
     print(f"  Fetching summary CSV from {url}...", end=" ", flush=True)
-    try:
-        resp = requests.get(url, timeout=TIMEOUT)
-        resp.raise_for_status()
-    except requests.RequestException as e:
-        print("FAILED")
-        print(f"ERROR: Failed to fetch summary CSV: {e}", file=sys.stderr)
+    text = _fetch_text(url, "summary CSV")
+    if text is None:
         return {}
 
-    parsed = _read_csv(resp.text, "market_breadth_summary.csv")
+    parsed = _read_csv(text, "market_breadth_summary.csv")
     if parsed is None:
         return {}
     fieldnames, raw_rows = parsed
@@ -244,7 +273,14 @@ def check_data_freshness(
 
 
 def _check_last_modified(url: str) -> Optional[str]:
-    """Check HTTP Last-Modified header via HEAD request."""
+    """Check HTTP Last-Modified header via HEAD request (file mtime for a local CSV)."""
+    if is_local_source(url):
+        try:
+            mtime = os.path.getmtime(_local_path(url))
+        except OSError:
+            print("WARN: Degraded freshness check; local CSV mtime unavailable", file=sys.stderr)
+            return None
+        return datetime.fromtimestamp(mtime, tz=timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     try:
         resp = requests.head(url, timeout=10, allow_redirects=True)
         resp.raise_for_status()

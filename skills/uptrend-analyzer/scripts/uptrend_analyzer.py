@@ -28,6 +28,7 @@ import sys
 from datetime import datetime, timezone
 from typing import Optional
 from uuid import uuid4
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 # Add parent directory to path for imports
 sys.path.insert(0, os.path.dirname(__file__))
@@ -57,7 +58,32 @@ def parse_arguments():
         "--output-dir", default="reports/", help="Output directory for reports (default: reports/)"
     )
     parser.add_argument("--run-id", default=None, help="Shared workflow run identifier")
-    return parser.parse_args()
+    parser.add_argument(
+        "--timeseries-url",
+        default=TIMESERIES_URL,
+        help="URL or local path for uptrend_ratio_timeseries.csv (default: Monty's GitHub CSV)",
+    )
+    parser.add_argument(
+        "--sector-summary-url",
+        default=SECTOR_SUMMARY_URL,
+        help="URL or local path for sector_summary.csv",
+    )
+    parser.add_argument(
+        "--market-timezone",
+        default="America/New_York",
+        help="IANA timezone of the CSV market dates (Asia/Kolkata for NSE data)",
+    )
+    args = parser.parse_args()
+    try:
+        ZoneInfo(args.market_timezone)
+    except ZoneInfoNotFoundError:
+        parser.error(
+            f"--market-timezone {args.market_timezone!r} not found; it is not an IANA name, "
+            "or this system lacks timezone data (pip install tzdata on Windows)"
+        )
+    except ValueError:
+        parser.error(f"--market-timezone {args.market_timezone!r} is not an IANA timezone")
+    return args
 
 
 def _usable_ratio(value) -> bool:
@@ -126,7 +152,10 @@ def main():
     print("Step 1: Fetching CSV Data")
     print("-" * 70)
 
-    fetcher = UptrendDataFetcher()
+    fetcher = UptrendDataFetcher(args.timeseries_url, args.sector_summary_url)
+    custom_source = (
+        args.timeseries_url != TIMESERIES_URL or args.sector_summary_url != SECTOR_SUMMARY_URL
+    )
 
     print("  Fetching timeseries data...", end=" ", flush=True)
     timeseries = fetcher.fetch_timeseries()
@@ -151,14 +180,17 @@ def main():
     coverage = build_worksheet_coverage(latest_all, sector_latest, sector_summary)
 
     provenance = build_provenance(
-        provider="trader-monty",
-        endpoint=TIMESERIES_URL,
+        provider="custom-csv" if custom_source else "trader-monty",
+        endpoint=args.timeseries_url,
         retrieved_at=datetime.now(timezone.utc).isoformat(),
         as_of=latest_all.get("date") if latest_all else None,
         run_id=args.run_id or uuid4().hex,
+        timezone_name=args.market_timezone,
     )
 
-    provenance["auxiliary_sources"] = [{"endpoint": SECTOR_SUMMARY_URL, "as_of_verified": False}]
+    provenance["auxiliary_sources"] = [
+        {"endpoint": args.sector_summary_url, "as_of_verified": False}
+    ]
 
     # Build sector -> (count, total) mapping from timeseries latest rows
     count_total_map = {}
@@ -286,7 +318,11 @@ def main():
         "evaluation_coverage": coverage,
         "metadata": {
             "generated_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            "data_source": "Monty's Uptrend Ratio Dashboard (GitHub CSV)",
+            "data_source": (
+                f"Custom uptrend CSV ({args.timeseries_url})"
+                if custom_source
+                else "Monty's Uptrend Ratio Dashboard (GitHub CSV)"
+            ),
             "api_key_required": False,
             "latest_data_date": latest_all.get("date", "N/A") if latest_all else "N/A",
             "timeseries_rows": len(timeseries),

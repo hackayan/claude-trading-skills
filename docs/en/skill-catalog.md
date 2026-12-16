@@ -10,7 +10,7 @@ permalink: /en/skill-catalog/
 # Skill Catalog
 {: .no_toc }
 
-A comprehensive catalog of all 83 Claude Trading Skills organized by category. Badge indicators show API requirements at a glance.
+A comprehensive catalog of all 84 Claude Trading Skills organized by category. Badge indicators show API requirements at a glance.
 {: .fs-6 .fw-300 }
 
 > Use English skill names ("CANSLIM", "VCP", "FinViz", etc.) for best search results on this page.
@@ -79,6 +79,7 @@ A comprehensive catalog of all 83 Claude Trading Skills organized by category. B
 | `futures-position-sizer` | `workflow_step` | — |
 | `fxmacrodata-calendar` | `standalone` | Fetches official macro calendar data directly for event-risk planning. |
 | `ibd-distribution-day-monitor` | `standalone` | Runs an independent distribution-day risk assessment for QQQ or SPY. |
+| `india-market-adapter` | `standalone` | Builds NSE inputs for the existing breadth, uptrend, VCP and RS skills and adds INR cost, sizing and read-only Dhan portfolio tools. |
 | `institutional-flow-tracker` | `standalone` | Produces an independent institutional ownership and flow assessment on demand. |
 | `kanchi-dividend-review-monitor` | `workflow_step` | — |
 | `kanchi-dividend-sop` | `workflow_step` | — |
@@ -165,6 +166,7 @@ A comprehensive catalog of all 83 Claude Trading Skills organized by category. B
 | **[Market Breadth Analyzer]({{ '/en/skills/market-breadth-analyzer/' | relative_url }})** | Quantifies market breadth health using a data-driven 6-component scoring system (0-100) from publicly available CSV data | <span class="badge badge-free">No API</span> |
 | **[Breakout Breadth Analyzer]({{ '/en/skills/breakout-breadth-analyzer/' | relative_url }})** | Measures how often recent US-stock 63-session high breakouts kept a gain after costs five sessions later, pooled over 20 sessions before the open of a chosen day and compared with the previous 20 sessions. Reproduces the research series from an events CSV, or detects events from local daily bars with point-in-time universe snapshots or an FMP daily update. A historical event share, not a probability or a buy signal; experimental | <span class="badge badge-optional">FMP Optional</span> |
 | **Uptrend Analyzer** | Diagnoses breadth health using Uptrend Ratio Dashboard tracking ~2,800 US stocks across 11 sectors. 5-component composite scoring with warning overlays | <span class="badge badge-free">No API</span> |
+| **[India Market Adapter]({{ '/en/skills/india-market-adapter/' | relative_url }})** | Runs the breadth, uptrend, VCP and relative-strength routines on NSE stocks from free public NSE archives, with point-in-time universes, corporate-action adjustment, rupee charges/sizing for Dhan and a read-only Dhan holdings review. No order code; experimental | <span class="badge badge-free">No API</span> |
 | **Macro Regime Detector** | Detects structural macro regime transitions (1-2 year horizon) using 6-component cross-asset ratio analysis (RSP/SPY, yield curve, credit, size factor, sector rotation) | <span class="badge badge-optional">FMP Optional</span> |
 | **[US Market Bubble Detector]({{ '/en/skills/us-market-bubble-detector/' | relative_url }})** | Data-driven bubble risk assessment using Minsky/Kindleberger framework. Two-phase evaluation: quantitative scoring (0-12) + strict qualitative adjustment (0-3). Five risk phases | <span class="badge badge-free">No API</span> |
 | **Market Top Detector** | Detects market top probability using O'Neil Distribution Days, Minervini Leading Stock Deterioration, and Defensive Rotation. 6-component tactical timing system | <span class="badge badge-api">FMP Required</span> |
@@ -408,5 +410,6 @@ A comprehensive catalog of all 83 Claude Trading Skills organized by category. B
 | Volatility Target Sizer | -- | -- | -- |
 | Weekly Performance Digest | -- | -- | -- |
 | Exit Manager | -- | -- | -- |
+| India Market Adapter | -- | -- | -- |
 
 "--" means not required. "Required" means the skill cannot run without that provider; "Recommended" means the provider is the preferred path but a fallback exists; "Optional" means it only enhances functionality.

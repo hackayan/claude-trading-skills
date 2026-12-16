@@ -13,8 +13,12 @@ Data Sources:
 import csv
 import io
 import math
+import re
 import sys
+from pathlib import Path
 from typing import Optional
+from urllib.parse import urlsplit
+from urllib.request import url2pathname
 
 import requests
 
@@ -42,6 +46,20 @@ WORKSHEET_TO_DISPLAY = {
     "sec_technology": "Technology",
     "sec_utilities": "Utilities",
 }
+
+_URL_SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*://")
+
+
+def is_local_source(source: str) -> bool:
+    """True for a filesystem path or file:// URL (locally generated CSVs, e.g. NSE)."""
+    return source.startswith("file://") or not _URL_SCHEME.match(source)
+
+
+def _local_path(source: str) -> Path:
+    if source.startswith("file://"):
+        return Path(url2pathname(urlsplit(source).path))
+    return Path(source)
+
 
 # Monty's official dashboard thresholds (same as in sector_participation_calculator)
 OVERBOUGHT_THRESHOLD = 0.37
@@ -90,7 +108,11 @@ def build_summary_from_timeseries(sector_timeseries: dict[str, dict]) -> list[di
 class UptrendDataFetcher:
     """Client for Monty's Uptrend Ratio Dashboard CSV data"""
 
-    def __init__(self):
+    def __init__(
+        self, timeseries_url: str = TIMESERIES_URL, sector_summary_url: str = SECTOR_SUMMARY_URL
+    ):
+        self.timeseries_url = timeseries_url
+        self.sector_summary_url = sector_summary_url
         self.session = requests.Session()
         self._timeseries_cache: Optional[list[dict]] = None
         self._sector_summary_cache: Optional[list[dict]] = None
@@ -105,14 +127,11 @@ class UptrendDataFetcher:
         if self._timeseries_cache is not None:
             return self._timeseries_cache
 
-        try:
-            response = self.session.get(TIMESERIES_URL, timeout=30)
-            response.raise_for_status()
-        except requests.exceptions.RequestException as e:
-            print(f"WARNING: Failed to fetch timeseries CSV: {e}", file=sys.stderr)
+        text = self._fetch_text(self.timeseries_url, "timeseries CSV")
+        if text is None:
             return []
 
-        csv_body = _read_csv(response.text, "uptrend_ratio_timeseries.csv")
+        csv_body = _read_csv(text, "uptrend_ratio_timeseries.csv")
         if csv_body is None:
             self._timeseries_cache = []
             return []
@@ -147,14 +166,11 @@ class UptrendDataFetcher:
         if self._sector_summary_cache is not None:
             return self._sector_summary_cache
 
-        try:
-            response = self.session.get(SECTOR_SUMMARY_URL, timeout=30)
-            response.raise_for_status()
-        except requests.exceptions.RequestException as e:
-            print(f"WARNING: Failed to fetch sector summary CSV: {e}", file=sys.stderr)
+        text = self._fetch_text(self.sector_summary_url, "sector summary CSV")
+        if text is None:
             return []
 
-        csv_body = _read_csv(response.text, "sector_summary.csv")
+        csv_body = _read_csv(text, "sector_summary.csv")
         if csv_body is None:
             self._sector_summary_cache = []
             return []
@@ -173,6 +189,22 @@ class UptrendDataFetcher:
 
         self._sector_summary_cache = rows
         return rows
+
+    def _fetch_text(self, source: str, label: str) -> Optional[str]:
+        """CSV body from an http(s) URL or a local path; warn and return None on failure."""
+        if is_local_source(source):
+            try:
+                return _local_path(source).read_text(encoding="utf-8")
+            except (OSError, UnicodeDecodeError) as e:
+                print(f"WARNING: Failed to read {label} from {source}: {e}", file=sys.stderr)
+                return None
+        try:
+            response = self.session.get(source, timeout=30)
+            response.raise_for_status()
+        except requests.exceptions.RequestException as e:
+            print(f"WARNING: Failed to fetch {label}: {e}", file=sys.stderr)
+            return None
+        return response.text
 
     def get_all_timeseries(self) -> list[dict]:
         """Get timeseries filtered to worksheet=='all', sorted by date ascending."""

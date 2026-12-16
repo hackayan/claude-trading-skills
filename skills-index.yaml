@@ -106,6 +106,40 @@ skills:
   - validation_review
   - implementation_handoff
   workflows: []
+- id: india-market-adapter
+  display_name: India Market Adapter
+  category: market-regime
+  status: experimental
+  operational_role:
+    type: standalone
+    rationale: Builds NSE inputs for the existing breadth, uptrend, VCP and RS skills and adds INR cost, sizing and read-only Dhan portfolio tools.
+  summary: Run the market-regime, swing-screening and portfolio routines on NSE stocks from free public NSE archives, with point-in-time universes, corporate-action adjustment, Dhan charges and read-only Dhan holdings.
+  timeframe: daily
+  difficulty: advanced
+  integrations:
+  - id: nse_public_archive
+    type: web
+    requirement: required
+    note: NSE cash-market bhavcopy, index closes and corporate-action (PR) archives; no API key; sequential, rate-limited downloads
+  - id: dhan
+    type: broker
+    requirement: optional
+    note: Read-only GET /v2/holdings on Dhan's free Trading API (DHAN_ACCESS_TOKEN from the local environment); no order code
+  - id: local_calculation
+    type: calculation
+    requirement: not_required
+    note: Panel adjustment, breadth/uptrend CSVs, charges and sizing run offline on the cache
+  inputs:
+  - nse_archive_cache
+  - optional_holdings_csv_or_dhan_snapshot
+  outputs:
+  - nse_breadth_csv
+  - nse_uptrend_csv
+  - nse_vcp_report
+  - nse_rs_snapshot
+  - inr_position_size_json
+  - nse_portfolio_review
+  workflows: []
 - id: relative-strength-ranker
   display_name: Relative Strength Ranker
   category: swing-opportunity

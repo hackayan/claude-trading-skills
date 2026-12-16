@@ -269,3 +269,40 @@ def test_missing_head_metadata_marks_freshness_degraded(monkeypatch):
     result = csv_client.check_data_freshness([{"Date": datetime.now().strftime("%Y-%m-%d")}])
     assert result["is_fresh"] is True
     assert "degraded" in result["warning"].lower()
+
+
+def test_local_csv_paths_are_read_without_network(tmp_path, monkeypatch):
+    """A locally generated CSV (e.g. NSE breadth) is read from disk, never requested."""
+    detail = tmp_path / "market_breadth_data.csv"
+    detail.write_text(
+        "\n".join([DETAIL_HEADER, _detail_row("2025-01-02"), _detail_row("2025-01-01")]),
+        encoding="utf-8",
+    )
+    summary = tmp_path / "market_breadth_summary.csv"
+    summary.write_text(
+        "Metric,Value\nAverage Peaks (200MA),0.700\nAverage Troughs (8MA < 0.4),0.250\n",
+        encoding="utf-8",
+    )
+    network = Mock(side_effect=AssertionError("network used for a local file"))
+    monkeypatch.setattr(csv_client.requests, "get", network)
+    monkeypatch.setattr(csv_client.requests, "head", network)
+
+    rows = csv_client.fetch_detail_csv(str(detail))
+    assert [row["Date"] for row in rows] == ["2025-01-01", "2025-01-02"]
+    assert csv_client.fetch_detail_csv(detail.as_uri())[0]["Date"] == "2025-01-01"
+    assert csv_client.fetch_summary_csv(str(summary))["Average Peaks (200MA)"] == "0.700"
+    freshness = csv_client.check_data_freshness(rows, detail_url=str(detail))
+    assert freshness["last_modified"] is not None
+
+
+def test_missing_local_csv_reports_error(tmp_path, capsys):
+    rows = csv_client.fetch_detail_csv(str(tmp_path / "absent.csv"))
+    assert rows == []
+    assert "Failed to read detail CSV" in capsys.readouterr().err
+
+
+def test_is_local_source_distinguishes_urls_and_paths():
+    assert csv_client.is_local_source("reports/india/market_breadth_data.csv")
+    assert csv_client.is_local_source("C:\\data\\x.csv")
+    assert csv_client.is_local_source("file:///tmp/x.csv")
+    assert not csv_client.is_local_source("https://example.test/x.csv")

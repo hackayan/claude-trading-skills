@@ -103,6 +103,7 @@ IMPORT_TO_DIST = {
     "curl_cffi": "curl-cffi",
     "yfinance": "yfinance",
     "pandas": "pandas",
+    "pyarrow": "pyarrow",
     "numpy": "numpy",
     "scipy": "scipy",
     "statsmodels": "statsmodels",

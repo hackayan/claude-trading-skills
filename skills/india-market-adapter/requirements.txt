@@ -1,0 +1,7 @@
+# Runtime dependencies for standalone .skill installs (issue #330).
+# Verified by scripts/check_skill_deps.py.
+numpy>=1.26
+pandas>=2.1
+pyarrow>=15.0
+requests>=2.31.0
+scipy>=1.13.1

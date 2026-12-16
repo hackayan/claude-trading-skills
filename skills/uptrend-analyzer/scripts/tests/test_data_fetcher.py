@@ -252,3 +252,32 @@ def test_build_summary_unknown_worksheet():
     sector_ts = {"custom_ws": {"ratio": 0.25, "ma_10": 0.24, "slope": 0.001, "trend": "up"}}
     result = build_summary_from_timeseries(sector_ts)
     assert result[0]["Sector"] == "custom_ws"
+
+
+# --- local CSV sources (e.g. NSE uptrend CSVs built by india-market-adapter) ---
+
+
+def test_local_sources_are_read_without_network(tmp_path):
+    ts = tmp_path / "uptrend_ratio_timeseries.csv"
+    ts.write_text(
+        "worksheet,date,count,total,ratio,ma_10,slope,trend\n"
+        "all,2026-12-10,300,1000,0.3,0.29,0.001,up\n"
+        "sec_technology,2026-12-10,20,80,0.25,0.24,-0.002,down\n",
+        encoding="utf-8",
+    )
+    summary = tmp_path / "sector_summary.csv"
+    summary.write_text(
+        "Sector,Ratio,10MA,Trend,Slope,Status\nTechnology,0.25,0.24,Down,-0.002,Normal\n",
+        encoding="utf-8",
+    )
+    fetcher = UptrendDataFetcher(str(ts), summary.as_uri())
+    fetcher.session = MagicMock(side_effect=AssertionError("network used"))
+    fetcher.session.get.side_effect = AssertionError("network used for a local file")
+    assert fetcher.get_latest_all()["ratio"] == 0.3
+    assert fetcher.fetch_sector_summary()[0]["Sector"] == "Technology"
+
+
+def test_missing_local_source_warns_and_returns_empty(tmp_path, capsys):
+    fetcher = UptrendDataFetcher(str(tmp_path / "absent.csv"), str(tmp_path / "absent2.csv"))
+    assert fetcher.fetch_timeseries() == []
+    assert "Failed to read timeseries CSV" in capsys.readouterr().err

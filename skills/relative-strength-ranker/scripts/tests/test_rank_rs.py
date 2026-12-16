@@ -550,3 +550,11 @@ class FetchErrorAttributionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NseSymbolTests(unittest.TestCase):
+    def test_ampersand_tickers_are_valid(self):
+        self.assertEqual(rs._symbol("m&m"), "M&M")
+        self.assertEqual(rs._symbol("J&KBANK"), "J&KBANK")
+        with self.assertRaises(rs.InputError):
+            rs._symbol("BAD SYMBOL")

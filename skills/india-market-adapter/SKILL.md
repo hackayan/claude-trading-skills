@@ -1,0 +1,73 @@
+---
+name: india-market-adapter
+description: Run the repository's market-regime, swing-screening and portfolio routines on Indian NSE stocks using free public NSE archives (no paid data API). Use when the user asks for an Indian market check, NSE/Nifty breadth or uptrend ratio, VCP or relative-strength screens on Indian stocks, rupee position sizing with Dhan/NSE charges, or a review of Dhan or NSE holdings. Builds point-in-time, corporate-action-adjusted NSE data, writes it in the input formats of market-breadth-analyzer, uptrend-analyzer, vcp-screener and relative-strength-ranker, and never places orders.
+---
+
+# India Market Adapter
+
+Bring the Core + Satellite routines to NSE equities. Data comes from NSE's public
+end-of-day archives; the existing US skills score it unchanged. Outputs are reports
+and paper decisions for human review. There is no order code anywhere in this skill.
+
+## When to use
+
+- Daily Indian market regime check (breadth, uptrend participation, exposure ceiling).
+- Swing candidates on NSE (VCP setups, relative-strength leaders) before any trade.
+- Rupee position sizing that includes Dhan brokerage, STT, stamp duty, exchange, SEBI, IPFT, GST and DP charges.
+- Offline review of holdings from a CSV or a read-only Dhan holdings snapshot.
+
+## Rules that always apply
+
+1. Download NSE archives sequentially (default 1.2 s apart). On HTTP 403/429 the downloader stops; wait before rerunning. Never parallelize NSE requests: a block also stops the user's other NSE tools on the same connection.
+2. Never ask for, accept, print or store a Dhan token in chat or files. `dhan_holdings.py` reads `DHAN_ACCESS_TOKEN` from the local environment only and calls only `GET /v2/holdings`.
+3. Treat every output as a review aid. Do not turn a screen, score or size into an order instruction.
+4. Report data dates. A missing or late NSE file is a waiting state, not a zero.
+
+## Workflow
+
+Run from the repository root with the project environment (`uv sync --extra dev`).
+
+```bash
+S=skills/india-market-adapter/scripts
+# 1. Update the cache (first run: --start 2018-01-01; later: --days 10)
+python3 $S/nse_archive.py --days 10
+python3 $S/nse_archive.py --corporate-actions --days 10
+# 2. Rebuild the adjusted panel and the analyzer inputs
+python3 $S/india_panel.py --start 2018-01-01
+python3 $S/build_breadth_csv.py --output-dir reports/india
+python3 $S/build_uptrend_csv.py --output-dir reports/india
+# 3. Score them with the unchanged analyzers
+python3 skills/market-breadth-analyzer/scripts/market_breadth_analyzer.py \
+  --detail-url reports/india/market_breadth_data.csv \
+  --summary-url reports/india/market_breadth_summary.csv \
+  --market-timezone Asia/Kolkata --output-dir reports/india
+python3 skills/uptrend-analyzer/scripts/uptrend_analyzer.py \
+  --timeseries-url reports/india/uptrend_ratio_timeseries.csv \
+  --sector-summary-url reports/india/sector_summary.csv \
+  --market-timezone Asia/Kolkata --output-dir reports/india
+# 4. Swing screens and sizing
+python3 $S/india_vcp.py --output-dir reports/india
+python3 $S/build_rs_snapshot.py --output reports/india/rs_snapshot.json
+python3 skills/relative-strength-ranker/scripts/rank_rs.py --input reports/india/rs_snapshot.json --output-dir reports/india/rs
+python3 $S/india_costs.py size --account 500000 --risk-pct 1 --entry 1520 --stop 1450
+# 5. Portfolio (optional, read-only)
+python3 $S/dhan_holdings.py           # needs DHAN_ACCESS_TOKEN in the local environment
+python3 $S/india_portfolio_review.py --dhan-json state/india/dhan_holdings_<date>.json
+```
+
+`india_daily.py` runs steps 1-4 in order and stops at the first failure.
+
+## Method summary
+
+- **Universe:** point-in-time. Each month, the top 500 NSE company equities (ISIN `INE`, series EQ/BE/BZ) by median traded value over the previous 126 sessions, using data through the previous month end. Delisted names stay in history, so there is no survivorship bias.
+- **Corporate actions:** bonuses, splits and consolidations parsed from NSE's own corporate-action file (PR archive) are applied on the ex-date, and the exchange-adjusted previous close is used where NSE publishes one. An event is accepted only if the residual move fits an ordinary trading day. A rejected event, or a close-to-close move beyond -30%/+43% with no event, breaks the series instead of guessing. Dividends are not adjusted (price-return basis).
+- **Breadth:** a line-for-line port of TraderMonty's public generator (200-session SMA share, 8/200 EMAs, hysteresis trend, find_peaks markers). The `S&P500_Price` column holds the official NIFTY 500 close.
+- **Uptrend ratio:** the dashboard's Finviz definition (close > SMA20 and SMA200, SMA50 > SMA200, >= 1.3x 52-week low, positive 4-week return) on stocks with close >= Rs 20 and 20-session mean traded value >= Rs 1 crore. NSE industries map to the 11 dashboard sectors.
+- **Thresholds:** the analyzers' fixed levels were set on US data. Read `references/india_calibration.md` before interpreting zones.
+
+## Resources
+
+- `references/methodology.md` - data sources, adjustment rules, universe and known limitations.
+- `references/india_calibration.md` - how Indian breadth/uptrend distributions compare with the US thresholds.
+- `references/india_equity_charges.json` - dated charge schedule with sources (verify before relying on it).
+- `scripts/` - downloader, panel builder, CSV builders, VCP/RS adapters, cost model, Dhan holdings, portfolio review.

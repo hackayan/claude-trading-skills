@@ -1,0 +1,47 @@
+{
+  "schema_version": "1.0",
+  "verified_on": "2026-12-15",
+  "scope": "NSE cash-market equity, individual resident client, Dhan (Raise Securities). Rates are percentages of traded value unless stated.",
+  "sources": [
+    {
+      "name": "Dhan pricing page (brokerage, statutory line items as listed by the broker)",
+      "url": "https://dhan.co/pricing/"
+    },
+    {
+      "name": "NSE circular NSE/FA/64232 (cash-market transaction charge Rs 2.97 per lakh from 1 Oct 2024)",
+      "url": "https://nsearchives.nseindia.com/content/circulars/FA64232.pdf"
+    },
+    {
+      "name": "NSE circular NSE/FA/73061 (IPFT cut to Rs 0.01 per crore with offsetting transaction-charge change, from 1 Mar 2026)",
+      "url": "https://nsearchives.nseindia.com/content/circulars/FA73061.pdf"
+    }
+  ],
+  "notes": [
+    "Dhan lists NSE transaction charges of 0.0030699% and IPFT of 0.0000001% (Rs 306.99 and Rs 0.01 per crore). This matches the reported 1 Mar 2026 split; the NSE circular text itself could not be fetched on 15 Dec 2026.",
+    "Union Budget 2026 raised STT on futures and options only; cash-equity STT (delivery 0.1% both sides, intraday 0.025% sell) is unchanged.",
+    "Dhan: 'Stamp Duty and STT are rounded off to the nearest rupee and all other charges to the nearest 2 decimals.' The model rounds per order; contract notes aggregate per scrip per day, so small rounding differences remain.",
+    "DP charge: Dhan lists Rs 12.50 per instruction per ISIN plus GST without naming the side. Indian depositories debit it when shares leave the demat account, so the model charges it once per delivery sell order (one ISIN per order).",
+    "Slippage is not a charge; it is modelled separately (basis points per side) and should be stress-tested at double the base value."
+  ],
+  "gst_pct": 18.0,
+  "products": {
+    "delivery": {
+      "brokerage": {"pct": 0.0, "cap_rupees": 0.0},
+      "stt_pct": {"buy": 0.1, "sell": 0.1},
+      "stamp_pct": {"buy": 0.015, "sell": 0.0},
+      "exchange_txn_pct": 0.0030699,
+      "sebi_fee_pct": 0.0001,
+      "ipft_pct": 0.0000001,
+      "dp_charge_rupees_per_sell": 12.5
+    },
+    "intraday": {
+      "brokerage": {"pct": 0.03, "cap_rupees": 20.0},
+      "stt_pct": {"buy": 0.0, "sell": 0.025},
+      "stamp_pct": {"buy": 0.003, "sell": 0.0},
+      "exchange_txn_pct": 0.0030699,
+      "sebi_fee_pct": 0.0001,
+      "ipft_pct": 0.0000001,
+      "dp_charge_rupees_per_sell": 0.0
+    }
+  }
+}
