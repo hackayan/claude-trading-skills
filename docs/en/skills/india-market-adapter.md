@@ -122,6 +122,7 @@ python3 $S/india_portfolio_review.py --dhan-json state/india/dhan_holdings_<date
 # 6. Monthly self-review ("brain"), forward paper trading, and the RS history test
 python3 $S/swing_brain.py --output-dir reports/india --capital 500000
 python3 $S/india_paper.py --capital 500000
+python3 $S/india_paper_review.py --report-dir reports/india   # weekly
 python3 $S/rs_leaders_test.py --output-dir reports/india --top 10
 ```
 
@@ -158,6 +159,7 @@ the reading's percentile in India's own history.
 - `skills/india-market-adapter/scripts/india_daily.py`
 - `skills/india-market-adapter/scripts/india_panel.py`
 - `skills/india-market-adapter/scripts/india_paper.py`
+- `skills/india-market-adapter/scripts/india_paper_review.py`
 - `skills/india-market-adapter/scripts/india_portfolio_review.py`
 - `skills/india-market-adapter/scripts/india_universe.py`
 - `skills/india-market-adapter/scripts/india_vcp.py`

@@ -397,6 +397,8 @@ def step(
     ledger["positions"] = keep
     equity = ledger["cash"] + sum(p["shares"] * p.get("last_close", p["entry"]) for p in keep)
     ledger["last_equity"] = equity
+    # Daily marked equity for the weekly review (older ledgers start without it).
+    ledger.setdefault("equity_history", []).append({"date": day, "equity": round(equity, 2)})
     if equity < ledger["year_start_equity"] * (1 - YEAR_LOSS_LIMIT):
         ledger["halted"] = True
     # 3. new pending orders from today's signals, with the rules chosen for this month

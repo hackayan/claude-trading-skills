@@ -61,6 +61,7 @@ python3 $S/india_portfolio_review.py --dhan-json state/india/dhan_holdings_<date
 # 6. Monthly self-review ("brain"), forward paper trading, and the RS history test
 python3 $S/swing_brain.py --output-dir reports/india --capital 500000
 python3 $S/india_paper.py --capital 500000
+python3 $S/india_paper_review.py --report-dir reports/india   # weekly
 python3 $S/rs_leaders_test.py --output-dir reports/india --top 10
 ```
 
@@ -84,6 +85,7 @@ the reading's percentile in India's own history.
 
 - `swing_brain.py` reviews a fixed family of 108 breakout-rule variants every month on trades that closed before the month began, trades the best one out of sample, or holds cash when none has a positive 80% lower bound. Read `references/self_evolving_brain.md` for the idea it follows, what was deliberately not copied, and the results.
 - `india_paper.py` applies the current month's rules forward on paper after each session and journals every trade in trader-memory-core. Use at least 30 closed paper trades before judging the rules.
+- `india_paper_review.py` (weekly, read-only) summarizes the paper ledger: closed-trade win rate and mean R with a bootstrap 95% range next to the walk-forward history, marked equity and largest drop against NIFTY 50, and whether the 30-trade mark is reached (`reports/india/india_paper_weekly_<date>.md`).
 - `rs_leaders_test.py` checks the relative-strength watchlist historically (monthly top 10 vs the equal-weight universe and NIFTY 50).
 
 ## Resources

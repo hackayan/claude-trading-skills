@@ -147,6 +147,7 @@ skills:
   - nse_market_summary_with_india_percentiles
   - walk_forward_swing_brain_report
   - forward_paper_ledger_and_journal
+  - weekly_paper_review
   - rs_leaders_history_test
   - fii_dii_index_futures_positioning
   workflows: []
