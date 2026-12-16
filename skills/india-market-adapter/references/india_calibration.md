@@ -26,12 +26,12 @@ daily correlation 0.09):
 
 | US level | US percentile | NSE value at that percentile | NSE percentile of the US level |
 |---:|---:|---:|---:|
-| 0.097 (oversold) | 7.7 | 0.046 | 20.0 |
-| 0.25 | 56.9 | 0.22 | 62.8 |
+| 0.097 (oversold) | 7.7 | 0.046 | 19.7 |
+| 0.25 | 56.9 | 0.22 | 62.4 |
 | 0.37 (overbought) | 93.1 | 0.48 | 80.3 |
 | 0.50 | 100.0 | 0.58 | 95.0 |
 
-The NSE uptrend ratio is far more dispersed: it sits below the US "oversold" level on 20%
+The NSE uptrend ratio is far more dispersed: it sits below the US "oversold" level on about 20%
 of days (US 7.7%) and above the US "overbought" level on about 20% of days (US 6.9%).
 
 ## How to use this

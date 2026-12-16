@@ -18,7 +18,7 @@ and paper decisions for human review. There is no order code anywhere in this sk
 
 ## Rules that always apply
 
-1. Download NSE archives sequentially (default 1.2 s apart). On HTTP 403/429 the downloader stops; wait before rerunning. Never parallelize NSE requests: a block also stops the user's other NSE tools on the same connection.
+1. Download NSE archives sequentially (default 1.2 s apart); query Yahoo one symbol at a time (1.5 s apart). On HTTP 403/429 the downloader stops; wait before rerunning. Never parallelize NSE requests: a block also stops the user's other NSE tools on the same connection.
 2. Never ask for, accept, print or store a Dhan token in chat or files. `dhan_holdings.py` reads `DHAN_ACCESS_TOKEN` from the local environment only and calls only `GET /v2/holdings`.
 3. Treat every output as a review aid. Do not turn a screen, score or size into an order instruction.
 4. Report data dates. A missing or late NSE file is a waiting state, not a zero.
@@ -34,6 +34,8 @@ python3 $S/nse_archive.py --days 10
 python3 $S/nse_archive.py --corporate-actions --days 10
 # 2. Rebuild the adjusted panel and the analyzer inputs
 python3 $S/india_panel.py --start 2018-01-01
+python3 $S/yahoo_splits.py                    # cross-check new unexplained breaks (paced)
+python3 $S/india_panel.py --start 2018-01-01  # rebuild only if Yahoo answered something new
 python3 $S/build_breadth_csv.py --output-dir reports/india
 python3 $S/build_uptrend_csv.py --output-dir reports/india
 # 3. Score them with the unchanged analyzers
@@ -64,7 +66,7 @@ the reading's percentile in India's own history.
 ## Method summary
 
 - **Universe:** point-in-time. Each month, the top 500 NSE company equities (ISIN `INE`, series EQ/BE/BZ) by median traded value over the previous 126 sessions, using data through the previous month end. Delisted names stay in history, so there is no survivorship bias.
-- **Corporate actions:** bonuses, splits and consolidations parsed from NSE's own corporate-action file (PR archive) are applied on the ex-date, and the exchange-adjusted previous close is used where NSE publishes one. An event is accepted only if the residual move fits an ordinary trading day. A rejected event, or a close-to-close move beyond -30%/+43% with no event, breaks the series instead of guessing. Dividends are not adjusted (price-return basis).
+- **Corporate actions:** bonuses, splits and consolidations parsed from NSE's own corporate-action file (PR archive) are applied on the ex-date, and the exchange-adjusted previous close is used where NSE publishes one. An event is accepted only if the residual move fits an ordinary trading day. A close-to-close move beyond -30%/+43% that no accepted event explains is cross-checked against Yahoo split records (accepted only within 3 days and a tighter fit band); anything still unexplained breaks the series instead of guessing. Rights entitlements (ISIN type 20) are excluded; only equity shares (type 01) count. Dividends are not adjusted (price-return basis).
 - **Breadth:** a line-for-line port of TraderMonty's public generator (200-session SMA share, 8/200 EMAs, hysteresis trend, find_peaks markers). The `S&P500_Price` column holds the official NIFTY 500 close.
 - **Uptrend ratio:** the dashboard's Finviz definition (close > SMA20 and SMA200, SMA50 > SMA200, >= 1.3x 52-week low, positive 4-week return) on stocks with close >= Rs 20 and 20-session mean traded value >= Rs 1 crore. NSE industries map to the 11 dashboard sectors.
 - **Thresholds:** the analyzers' fixed levels were set on US data and are kept unchanged; NSE readings are more dispersed. Report the India percentile beside every zone (`references/india_calibration.md`).

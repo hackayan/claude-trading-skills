@@ -176,3 +176,13 @@ def test_parse_pr_accepts_zero_byte_bc_file_but_not_empty_pd():
     assert (frame["kind"] == "bc").sum() == 0 and frame["corp_ind"].tolist() == ["XD"]
     with pytest.raises(nse_archive.ArchiveError):
         nse_archive.parse_pr(_pr_zip("Bc100122.csv", "", "Pd100122.csv", ""), date(2022, 1, 10))
+
+
+def test_yahoo_events_from_cache():
+    from corporate_actions import yahoo_events
+
+    events = yahoo_events(
+        {"AAA": {"splits": [["2025-01-10", 5.0]], "retrieved_at": "x"}, "BBB": {"error": "no data"}}
+    )
+    assert events["symbol"].tolist() == ["AAA"]
+    assert events["factor"].iloc[0] == pytest.approx(0.2)

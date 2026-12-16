@@ -125,6 +125,10 @@ skills:
     type: broker
     requirement: optional
     note: Read-only GET /v2/holdings on Dhan's free Trading API (DHAN_ACCESS_TOKEN from the local environment); no order code
+  - id: yahoo_splits
+    type: web
+    requirement: optional
+    note: Paced Yahoo Finance split lookups (yfinance) to cross-check unexplained NSE price breaks; cached locally
   - id: local_calculation
     type: calculation
     requirement: not_required

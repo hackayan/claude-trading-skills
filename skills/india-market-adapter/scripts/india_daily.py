@@ -47,6 +47,10 @@ def plan(args) -> list:
         ]
     steps += [
         ("panel", [py, str(HERE / "india_panel.py"), "--start", args.history_start]),
+        # Yahoo split cross-check for new unexplained breaks (non-fatal), then a second
+        # panel pass only if Yahoo answered something new (see main()).
+        ("yahoo_splits", [py, str(HERE / "yahoo_splits.py")]),
+        ("panel_with_yahoo", [py, str(HERE / "india_panel.py"), "--start", args.history_start]),
         ("breadth_csv", [py, str(HERE / "build_breadth_csv.py"), "--output-dir", out]),
         ("uptrend_csv", [py, str(HERE / "build_uptrend_csv.py"), "--output-dir", out]),
         (
@@ -149,7 +153,18 @@ def main(argv=None) -> int:
     log = {"started_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "steps": []}
     status = 0
     run_started = time.time() - 1.0
+    yahoo_cache = Path(".cache") / "india" / "yahoo_splits.json"
+    yahoo_before = None
     for name, cmd in plan(args):
+        if name == "yahoo_splits":
+            yahoo_before = os.path.getmtime(yahoo_cache) if yahoo_cache.exists() else None
+        if name == "panel_with_yahoo":
+            after = os.path.getmtime(yahoo_cache) if yahoo_cache.exists() else None
+            if after == yahoo_before:
+                log["steps"].append(
+                    {"step": name, "exit_code": None, "note": "skipped: no new Yahoo records"}
+                )
+                continue
         if cmd is None:
             try:
                 cmd = exposure_command(str(args.output_dir), run_started)
@@ -167,6 +182,13 @@ def main(argv=None) -> int:
                 "exit_code": code,
             }
         )
+        if code != 0 and name == "yahoo_splits":
+            # A Yahoo rate limit or outage must not stop the NSE routine: cached answers stay.
+            print(
+                "WARN: Yahoo cross-check incomplete; continuing with cached records",
+                file=sys.stderr,
+            )
+            continue
         if code != 0:
             print(f"ERROR: step {name} exited {code}; stopping", file=sys.stderr)
             status = 1

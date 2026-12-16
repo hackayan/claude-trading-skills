@@ -116,7 +116,9 @@ def test_select_equities_filters_and_dedupes():
     etf = _rows("ETF", [10, 10], [10, 10], isin="INF000A01011")
     be_dup = _rows("AAA", [100, 101], [100, 100], series="BE")
     bad = _rows("BAD", [0, 10], [10, 0], isin="INE000Z01011")
-    out, qc = select_equities(pd.concat([a, etf, be_dup, bad], ignore_index=True))
+    rights = _rows("AAA-RE", [5, 6], [5, 5], isin="INE000A20011", series="BE")
+    out, qc = select_equities(pd.concat([a, etf, be_dup, bad, rights], ignore_index=True))
+    assert qc["non_share_security_rows_dropped"] == 2
     assert set(out["symbol"]) == {"AAA"}
     assert (out["series"] == "EQ").all() and len(out) == 2
     assert qc["non_company_isin_rows_dropped"] == 2
@@ -185,3 +187,47 @@ def test_rename_joined_on_same_isin_even_with_a_price_move():
     )
     frame, log = apply_symbol_changes(pd.concat([old, new], ignore_index=True), changes)
     assert log[0]["joined"] is True and log[0]["reason"] == "same ISIN"
+
+
+def _yahoo(symbol, day, ratio):
+    return pd.DataFrame(
+        {
+            "symbol": [symbol],
+            "ex_date": [pd.Timestamp(day)],
+            "factor": [1 / ratio],
+            "ratio": [ratio],
+        }
+    )
+
+
+def test_yahoo_split_explains_an_unexplained_break():
+    # 1:5 split missing from NSE's file: close 1000 -> 190 (gap 0.19, residual 0.95 at 0.2).
+    frame = _rows("AAA", [1000, 1000, 190, 192], [1000, 1000, 1000, 190])
+    out, events = adjustment_factors(frame, None, _yahoo("AAA", frame["date"][2], 5.0))
+    assert events["status"].tolist() == ["adjusted"] and events["source"].tolist() == [
+        "yahoo_split"
+    ]
+    np.testing.assert_allclose(out["close"] * out["adj_mult"], [200, 200, 190, 192])
+    assert set(out["symbol"]) == {"AAA"}
+
+
+def test_yahoo_ratio_outside_tight_band_still_breaks():
+    # Yahoo says 2:1 (0.5) but the gap is 0.383: residual 0.766 is outside [0.80, 1.25].
+    frame = _rows("AAA", [1563.35, 1563.35, 599.30], [1563.35, 1563.35, 1563.35])
+    out, events = adjustment_factors(frame, None, _yahoo("AAA", frame["date"][2], 2.0))
+    assert events["status"].tolist() == ["unexplained_break"]
+
+
+def test_yahoo_event_too_far_from_the_break_is_ignored():
+    frame = _rows("AAA", [1000, 1000, 190], [1000, 1000, 1000], start="2024-01-01")
+    out, events = adjustment_factors(frame, None, _yahoo("AAA", "2023-12-01", 5.0))
+    assert events["status"].tolist() == ["unexplained_break"]
+
+
+def test_yahoo_never_overrides_an_accepted_nse_record():
+    frame = _rows("AAA", [400, 400, 205], [400, 400, 400])
+    out, events = adjustment_factors(
+        frame, _ca("AAA", frame["date"][2], 0.5), _yahoo("AAA", frame["date"][2], 4.0)
+    )
+    assert events["source"].tolist() == ["nse_ca"]
+    np.testing.assert_allclose(out["close"] * out["adj_mult"], [200, 200, 205])

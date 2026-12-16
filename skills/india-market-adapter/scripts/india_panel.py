@@ -59,6 +59,10 @@ RESIDUAL_BAND = (0.75, 1.0 / 0.75)
 # A rename is joined when the ISIN is unchanged or the new symbol's first previous close
 # equals the old symbol's last close within this relative tolerance.
 RENAME_PRICE_TOL = 0.01
+# Yahoo split records (secondary source) are accepted only for would-be breaks, dated
+# within this many calendar days, and with a tighter residual band than NSE's records.
+SECONDARY_WINDOW_DAYS = 3
+SECONDARY_RESIDUAL_BAND = (0.80, 1.25)
 # A close-to-close move outside this band with no corporate action breaks the series.
 GAP_BAND = (0.70, 1.0 / 0.70)
 PANEL_COLUMNS = [
@@ -80,10 +84,15 @@ PANEL_COLUMNS = [
 
 
 def select_equities(cm: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
-    """Keep company equity rows (ISIN 'INE') and one row per (date, symbol)."""
+    """Keep company equity shares (ISIN 'INE', type '01') and one row per (date, symbol)."""
     qc: dict = {"input_rows": int(len(cm))}
     frame = cm[cm["isin"].str.startswith("INE", na=False)].copy()
     qc["non_company_isin_rows_dropped"] = int(len(cm) - len(frame))
+    # ISIN characters 8-9 give the security type: "01" = equity shares. Rights
+    # entitlements ("20", symbols like RIL-RE) trade in series BE but are not shares.
+    is_share = frame["isin"].str[7:9] == "01"
+    qc["non_share_security_rows_dropped"] = int((~is_share).sum())
+    frame = frame[is_share]
     bad = frame[["open", "high", "low", "close", "prevclose"]].le(0).any(axis=1) | frame[
         ["open", "high", "low", "close", "prevclose", "volume"]
     ].isna().any(axis=1)
@@ -213,8 +222,34 @@ def _map_events_to_rows(frame: pd.DataFrame, events: pd.DataFrame) -> pd.Series:
     return factor
 
 
+def _map_secondary_events(frame, events, candidates, window_days) -> pd.Series:
+    """Factor per row from secondary-source events, only onto rows in ``candidates``.
+
+    Each event lands on the symbol's candidate row (a would-be break) whose date is
+    within ``window_days`` calendar days of the event date; if several, the nearest.
+    """
+    factor = pd.Series(np.nan, index=frame.index)
+    if events is None or events.empty or not candidates.any():
+        return factor
+    rows = frame.loc[candidates, ["symbol", "date"]]
+    by_symbol = {s: g for s, g in rows.groupby("symbol", sort=False)}
+    for ev in events.itertuples(index=False):
+        g = by_symbol.get(ev.symbol)
+        if g is None:
+            continue
+        dist = (g["date"] - ev.ex_date).abs().dt.days
+        near = dist[dist <= window_days]
+        if near.empty:
+            continue
+        row = near.idxmin()
+        factor.loc[row] = ev.factor if np.isnan(factor.loc[row]) else factor.loc[row] * ev.factor
+    return factor
+
+
 def adjustment_factors(
-    frame: pd.DataFrame, ca_events: pd.DataFrame | None = None
+    frame: pd.DataFrame,
+    ca_events: pd.DataFrame | None = None,
+    secondary_events: pd.DataFrame | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Add ``factor``/``adj_mult`` and break series at unexplained price discontinuities.
 
@@ -259,6 +294,22 @@ def adjustment_factors(
     rejected = candidate.notna() & ~accepted & discontinuous
     ignored = candidate.notna() & ~accepted & ~discontinuous
     unexplained = candidate.isna() & discontinuous
+    # Secondary source (Yahoo splits) may explain a would-be break, under a tighter band.
+    sec_factor = _map_secondary_events(
+        frame, secondary_events, rejected | unexplained, SECONDARY_WINDOW_DAYS
+    )
+    sec_residual = gap / sec_factor
+    sec_ok = (
+        sec_factor.notna()
+        & sec_factor.between(FACTOR_MIN, FACTOR_MAX)
+        & sec_residual.between(*SECONDARY_RESIDUAL_BAND)
+    )
+    candidate = candidate.where(~sec_ok, sec_factor)
+    residual = residual.where(~sec_ok, sec_residual)
+    source = np.where(sec_ok, "yahoo_split", source)
+    accepted = accepted | sec_ok
+    rejected = rejected & ~sec_ok
+    unexplained = unexplained & ~sec_ok
     frame["factor"] = np.where(accepted, candidate, 1.0)
     breaks = rejected | unexplained
 
@@ -319,7 +370,11 @@ def build_panel(cache: Path, start: date, end: date, refresh_symbols: bool = Fal
                 ca_events["ex_date"] < pd.Timestamp(r["effective"])
             )
             ca_events.loc[mask, "symbol"] = r["new"]
-    frame, events = adjustment_factors(frame, ca_events)
+    yahoo_path = cache.parent / "yahoo_splits.json"
+    yahoo = None
+    if yahoo_path.exists():
+        yahoo = corporate_actions.yahoo_events(json.loads(yahoo_path.read_text(encoding="utf-8")))
+    frame, events = adjustment_factors(frame, ca_events, yahoo)
     frame["raw_close"] = frame["close"]
     for col in ("open", "high", "low", "close"):
         frame[col] = frame[col] * frame["adj_mult"]
@@ -340,6 +395,7 @@ def build_panel(cache: Path, start: date, end: date, refresh_symbols: bool = Fal
             "adjusted_events_by_source": events[events["status"] == "adjusted"]["source"]
             .value_counts()
             .to_dict(),
+            "yahoo_split_records_loaded": 0 if yahoo is None else int(len(yahoo)),
             "rejected_event_breaks": int((events["status"] == "rejected_break").sum()),
             "ignored_events_continuous_prices": int((events["status"] == "ignored_event").sum()),
             "unexplained_gap_breaks": int((events["status"] == "unexplained_break").sum()),

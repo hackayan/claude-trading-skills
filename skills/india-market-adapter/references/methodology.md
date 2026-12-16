@@ -22,7 +22,7 @@ stops on the first 403/429 without retrying.
 
 ## Equity filter
 
-Company equity only: ISIN prefix `INE`, series EQ, BE or BZ (ETFs and funds have
+Company equity shares only: ISIN prefix `INE` and security-type code `01` (ISIN characters 8-9; rights entitlements such as `RIL-RE` carry `20` and trade in series BE), series EQ, BE or BZ (ETFs and funds have
 `INF` ISINs; SME, debt, REIT/InvIT series are excluded). When a symbol appears in
 two series on one day, EQ is preferred, then BE, then BZ. Rows with non-positive or
 missing prices or inconsistent OHLC are dropped and counted in `panel_qc.json`.
@@ -42,6 +42,14 @@ adjustment source for 2018-2024. Evidence used, in order:
    bonus (a:b with a, b <= 10), face-value split/consolidation among Rs 1/2/5/10/100, or
    a split combined with a small bonus. Its own residual (close/prevclose) is an ordinary
    move by construction, so the ratio test is what vets it.
+
+3. Yahoo Finance split records (`yahoo_splits.py`, a secondary source), used only for a
+   day that would otherwise break the series: the record must be dated within 3 calendar
+   days and leave a residual inside the tighter band [0.80, 1.25]. Yahoo stores bonuses as
+   splits and sometimes holds only part of a combined action (360 ONE's 2 Mar 2023 split
+   plus bonus appears as 2:1), which the tighter band rejects. On the 2018-2026 build this
+   recovered 13 actions missing from NSE's file, including Shriram Finance's 1:5 split of
+   10 Jan 2025; 120 stocks with breaks and median traded value >= Rs 20 lakh were queried.
 
 When NSE revises an ex-date between daily files, the ex-date from the most recently
 published file wins (same symbol and purpose within 45 days).

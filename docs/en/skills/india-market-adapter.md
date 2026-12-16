@@ -59,6 +59,8 @@ python3 $S/nse_archive.py --days 10
 python3 $S/nse_archive.py --corporate-actions --days 10
 # 2. Rebuild the adjusted panel and the analyzer inputs
 python3 $S/india_panel.py --start 2018-01-01
+python3 $S/yahoo_splits.py                    # cross-check new unexplained breaks (paced)
+python3 $S/india_panel.py --start 2018-01-01  # rebuild only if Yahoo answered something new
 python3 $S/build_breadth_csv.py --output-dir reports/india
 python3 $S/build_uptrend_csv.py --output-dir reports/india
 # 3. Score them with the unchanged analyzers
@@ -93,6 +95,8 @@ python3 $S/nse_archive.py --days 10
 python3 $S/nse_archive.py --corporate-actions --days 10
 # 2. Rebuild the adjusted panel and the analyzer inputs
 python3 $S/india_panel.py --start 2018-01-01
+python3 $S/yahoo_splits.py                    # cross-check new unexplained breaks (paced)
+python3 $S/india_panel.py --start 2018-01-01  # rebuild only if Yahoo answered something new
 python3 $S/build_breadth_csv.py --output-dir reports/india
 python3 $S/build_uptrend_csv.py --output-dir reports/india
 # 3. Score them with the unchanged analyzers
@@ -147,3 +151,4 @@ the reading's percentile in India's own history.
 - `skills/india-market-adapter/scripts/india_universe.py`
 - `skills/india-market-adapter/scripts/india_vcp.py`
 - `skills/india-market-adapter/scripts/nse_archive.py`
+- `skills/india-market-adapter/scripts/yahoo_splits.py`

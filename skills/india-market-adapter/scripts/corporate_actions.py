@@ -128,3 +128,24 @@ def build_events(ca_rows: pd.DataFrame) -> tuple:
 def factor_for(events: pd.DataFrame, symbol: str, ex_date) -> float | None:
     hit = events[(events["symbol"] == symbol) & (events["ex_date"] == ex_date)]
     return float(hit["factor"].iloc[0]) if not hit.empty else None
+
+
+def yahoo_events(cache_data: dict) -> pd.DataFrame:
+    """Cached Yahoo split records as adjustment events (factor = 1 / ratio).
+
+    ``cache_data`` maps NSE symbol -> {"splits": [[YYYY-MM-DD, ratio], ...]} as written by
+    yahoo_splits.py. Yahoo records bonuses as splits (a 1:1 bonus is ratio 2.0).
+    """
+    rows = []
+    for symbol, entry in cache_data.items():
+        for day, ratio in entry.get("splits", []):
+            if ratio and ratio > 0:
+                rows.append(
+                    {
+                        "symbol": symbol,
+                        "ex_date": pd.Timestamp(day),
+                        "factor": 1.0 / ratio,
+                        "ratio": ratio,
+                    }
+                )
+    return pd.DataFrame(rows, columns=["symbol", "ex_date", "factor", "ratio"])
