@@ -55,7 +55,11 @@ python3 $S/dhan_holdings.py           # needs DHAN_ACCESS_TOKEN in the local env
 python3 $S/india_portfolio_review.py --dhan-json state/india/dhan_holdings_<date>.json
 ```
 
-`india_daily.py` runs steps 1-4 in order and stops at the first failure.
+`india_daily.py` runs steps 1-4 in order, adds the NIFTY trend and India VIX inputs to
+exposure-coach (`build_india_regime.py`), writes the one-page summary with India
+percentiles (`india_context.py`, `reports/india/india_market_summary_<date>.md`), and
+stops at the first failure. Read the summary first: it shows each analyzer zone next to
+the reading's percentile in India's own history.
 
 ## Method summary
 
@@ -63,7 +67,8 @@ python3 $S/india_portfolio_review.py --dhan-json state/india/dhan_holdings_<date
 - **Corporate actions:** bonuses, splits and consolidations parsed from NSE's own corporate-action file (PR archive) are applied on the ex-date, and the exchange-adjusted previous close is used where NSE publishes one. An event is accepted only if the residual move fits an ordinary trading day. A rejected event, or a close-to-close move beyond -30%/+43% with no event, breaks the series instead of guessing. Dividends are not adjusted (price-return basis).
 - **Breadth:** a line-for-line port of TraderMonty's public generator (200-session SMA share, 8/200 EMAs, hysteresis trend, find_peaks markers). The `S&P500_Price` column holds the official NIFTY 500 close.
 - **Uptrend ratio:** the dashboard's Finviz definition (close > SMA20 and SMA200, SMA50 > SMA200, >= 1.3x 52-week low, positive 4-week return) on stocks with close >= Rs 20 and 20-session mean traded value >= Rs 1 crore. NSE industries map to the 11 dashboard sectors.
-- **Thresholds:** the analyzers' fixed levels were set on US data. Read `references/india_calibration.md` before interpreting zones.
+- **Thresholds:** the analyzers' fixed levels were set on US data and are kept unchanged; NSE readings are more dispersed. Report the India percentile beside every zone (`references/india_calibration.md`).
+- **Exposure inputs:** the US-only macro-regime and market-top inputs are replaced by a NIFTY 50 trend state (close vs SMA50 +/-1.5% band and SMA50 10-session change: uptrend 80, sideways 50, downtrend 20; the frozen rule of the user's India paper lab) and India VIX stress (100 minus the latest VIX's percentile among the prior 252 sessions). VIX measures volatility, not topping risk.
 
 ## Resources
 

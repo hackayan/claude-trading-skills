@@ -114,7 +114,11 @@ python3 $S/dhan_holdings.py           # needs DHAN_ACCESS_TOKEN in the local env
 python3 $S/india_portfolio_review.py --dhan-json state/india/dhan_holdings_<date>.json
 ```
 
-`india_daily.py` runs steps 1-4 in order and stops at the first failure.
+`india_daily.py` runs steps 1-4 in order, adds the NIFTY trend and India VIX inputs to
+exposure-coach (`build_india_regime.py`), writes the one-page summary with India
+percentiles (`india_context.py`, `reports/india/india_market_summary_<date>.md`), and
+stops at the first failure. Read the summary first: it shows each analyzer zone next to
+the reading's percentile in India's own history.
 
 ---
 
@@ -129,11 +133,13 @@ python3 $S/india_portfolio_review.py --dhan-json state/india/dhan_holdings_<date
 **Scripts:**
 
 - `skills/india-market-adapter/scripts/build_breadth_csv.py`
+- `skills/india-market-adapter/scripts/build_india_regime.py`
 - `skills/india-market-adapter/scripts/build_rs_snapshot.py`
 - `skills/india-market-adapter/scripts/build_uptrend_csv.py`
 - `skills/india-market-adapter/scripts/calibrate_thresholds.py`
 - `skills/india-market-adapter/scripts/corporate_actions.py`
 - `skills/india-market-adapter/scripts/dhan_holdings.py`
+- `skills/india-market-adapter/scripts/india_context.py`
 - `skills/india-market-adapter/scripts/india_costs.py`
 - `skills/india-market-adapter/scripts/india_daily.py`
 - `skills/india-market-adapter/scripts/india_panel.py`

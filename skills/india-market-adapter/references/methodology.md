@@ -90,6 +90,18 @@ Uptrend (dashboard definition): close > SMA20, close > SMA200, SMA50 > SMA200, c
 sessions. ratio = count/total; ma_10 = 10-session SMA; slope = ma_10.diff();
 trend = up if slope > 0.
 
+## Exposure-coach inputs (NSE stand-ins)
+
+| Coach slot | NSE input | Rule (fixed in advance) | Score |
+|---|---|---|---|
+| regime (25%) | NIFTY 50 trend state | Uptrend: close > 1.015 x SMA50 and SMA50 above its value 10 sessions earlier. Downtrend: close < 0.985 x SMA50 and SMA50 below it. Otherwise sideways. Same rule as the India paper lab's frozen ETF market state. | 80 / 50 / 20 |
+| top_risk (20%) | India VIX stress | Percentile p of the latest India VIX close among the previous 252 sessions (strictly earlier). | 100 - p |
+
+Over 2018-2026 the trend rule labels 43% of sessions uptrend, 39% sideways and 18%
+downtrend; it read downtrend with India VIX at the 99.6th percentile on 23 Mar 2020.
+India VIX gauges expected volatility; it often peaks near market lows, so it is a
+stress input, not a topping signal.
+
 ## Known limitations
 
 - A series break (unexplained gap, rejected event, large demerger) starts a fresh

@@ -79,6 +79,7 @@ def plan(args) -> list:
                 out,
             ],
         ),
+        ("india_inputs", [py, str(HERE / "build_india_regime.py"), "--output-dir", out]),
         ("exposure_coach", None),  # built after the analyzers have written their JSON
         ("vcp", [py, str(HERE / "india_vcp.py"), "--output-dir", out]),
         (
@@ -101,6 +102,7 @@ def plan(args) -> list:
                 str(Path(out) / "rs"),
             ],
         ),
+        ("summary", [py, str(HERE / "india_context.py"), "--report-dir", out]),
     ]
     return steps
 
@@ -115,6 +117,11 @@ def exposure_command(out: str, since: float) -> list:
         raise FileNotFoundError(
             f"analyzer JSON not written by this run: {[Path(p).name for p in stale]}"
         )
+    regime = Path(out) / "india_regime.json"
+    vix = Path(out) / "india_vix_risk.json"
+    stale = [p.name for p in (regime, vix) if not p.exists() or os.path.getmtime(p) < since]
+    if stale:
+        raise FileNotFoundError(f"India regime/VIX inputs not written by this run: {stale}")
     return [
         sys.executable,
         str(SKILLS / "exposure-coach" / "scripts" / "calculate_exposure.py"),
@@ -122,6 +129,10 @@ def exposure_command(out: str, since: float) -> list:
         breadth,
         "--uptrend",
         uptrend,
+        "--regime",
+        str(regime),
+        "--top-risk",
+        str(vix),
         "--output-dir",
         out,
     ]

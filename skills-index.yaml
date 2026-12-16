@@ -139,6 +139,8 @@ skills:
   - nse_rs_snapshot
   - inr_position_size_json
   - nse_portfolio_review
+  - nifty_trend_and_india_vix_exposure_inputs
+  - nse_market_summary_with_india_percentiles
   workflows: []
 - id: relative-strength-ranker
   display_name: Relative Strength Ranker
