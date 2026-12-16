@@ -102,13 +102,32 @@ trend = up if slope > 0.
 
 | Coach slot | NSE input | Rule (fixed in advance) | Score |
 |---|---|---|---|
-| regime (25%) | NIFTY 50 trend state | Uptrend: close > 1.015 x SMA50 and SMA50 above its value 10 sessions earlier. Downtrend: close < 0.985 x SMA50 and SMA50 below it. Otherwise sideways. Same rule as the India paper lab's frozen ETF market state. | 80 / 50 / 20 |
+| regime (25%) | NIFTY 50 trend state | Uptrend: close > 1.015 x SMA50 and SMA50 above its value 10 sessions earlier. Downtrend: close < 0.985 x SMA50 and SMA50 below it. Otherwise sideways. Fixed before testing. | 80 / 50 / 20 |
 | top_risk (20%) | India VIX stress | Percentile p of the latest India VIX close among the previous 252 sessions (strictly earlier). | 100 - p |
 
 Over 2018-2026 the trend rule labels 43% of sessions uptrend, 39% sideways and 18%
 downtrend; it read downtrend with India VIX at the 99.6th percentile on 23 Mar 2020.
 India VIX gauges expected volatility; it often peaks near market lows, so it is a
 stress input, not a topping signal.
+
+### FII/DII positioning (`fii_dii.py`, report only by default)
+
+Source: NSE's public participant-wise open-interest file
+(`content/nsccl/fao_participant_oi_DDMMYYYY.csv`, contracts held by Client, DII, FII and
+Pro). NSE's cash-market FII/DII buy/sell figures are only on the website API, not in the
+archives, so they are not used. Fixed rule: FII index-futures long share =
+long / (long plus short) contracts; `institutional_score` = its percentile among the previous 252
+sessions (strictly earlier). Also reported: FII net index-futures contracts, their
+5-session change, and the DII long share.
+
+Check on 1,729 sessions (Jan 2020 - Dec 2026, 1,457 with a score): Spearman correlation
+of the score with NIFTY 50's next-20-session return -0.04; mean next-20-session return
++0.30% when the score was >= 80, +1.24% when <= 20, +0.89% overall (overlapping windows,
+descriptive only). The score did not anticipate the market; if anything, heavy FII
+shorts came before slightly better returns. It is therefore shown in the summary but not
+fed to exposure-coach unless `india_daily.py --institutional-in-exposure` is given.
+Read the percentile with the level: a score of 92 can still mean FIIs hold only ~24% of
+their index-futures contracts long, if the past year was even more short.
 
 ## Known limitations
 

@@ -57,8 +57,16 @@ python3 $S/dhan_holdings.py           # needs DHAN_ACCESS_TOKEN in the local env
 python3 $S/india_portfolio_review.py --dhan-json state/india/dhan_holdings_<date>.json
 ```
 
-`india_daily.py` runs steps 1-4 in order, adds the NIFTY trend and India VIX inputs to
-exposure-coach (`build_india_regime.py`), writes the one-page summary with India
+```bash
+# 6. Monthly self-review ("brain"), forward paper trading, and the RS history test
+python3 $S/swing_brain.py --output-dir reports/india --capital 500000
+python3 $S/india_paper.py --capital 500000
+python3 $S/rs_leaders_test.py --output-dir reports/india --top 10
+```
+
+`india_daily.py` runs steps 1-4 and 6 (brain and paper) in order, adds the NIFTY trend and India VIX inputs to
+exposure-coach (`build_india_regime.py`), reports FII/DII positioning (`fii_dii.py`; passed
+to exposure-coach only with `--institutional-in-exposure`), writes the one-page summary with India
 percentiles (`india_context.py`, `reports/india/india_market_summary_<date>.md`), and
 stops at the first failure. Read the summary first: it shows each analyzer zone next to
 the reading's percentile in India's own history.
@@ -70,11 +78,18 @@ the reading's percentile in India's own history.
 - **Breadth:** a line-for-line port of TraderMonty's public generator (200-session SMA share, 8/200 EMAs, hysteresis trend, find_peaks markers). The `S&P500_Price` column holds the official NIFTY 500 close.
 - **Uptrend ratio:** the dashboard's Finviz definition (close > SMA20 and SMA200, SMA50 > SMA200, >= 1.3x 52-week low, positive 4-week return) on stocks with close >= Rs 20 and 20-session mean traded value >= Rs 1 crore. NSE industries map to the 11 dashboard sectors.
 - **Thresholds:** the analyzers' fixed levels were set on US data and are kept unchanged; NSE readings are more dispersed. Report the India percentile beside every zone (`references/india_calibration.md`).
-- **Exposure inputs:** the US-only macro-regime and market-top inputs are replaced by a NIFTY 50 trend state (close vs SMA50 +/-1.5% band and SMA50 10-session change: uptrend 80, sideways 50, downtrend 20; the frozen rule of the user's India paper lab) and India VIX stress (100 minus the latest VIX's percentile among the prior 252 sessions). VIX measures volatility, not topping risk.
+- **Exposure inputs:** the US-only macro-regime and market-top inputs are replaced by a NIFTY 50 trend state (close vs SMA50 +/-1.5% band and SMA50 10-session change: uptrend 80, sideways 50, downtrend 20; fixed before testing), India VIX stress (100 minus the latest VIX's percentile among the prior 252 sessions) and FII/DII positioning (`fii_dii.py`: percentile of the FII index-futures long share among the prior 252 sessions, from NSE's participant-wise open-interest archive). VIX measures volatility, not topping risk. The FII/DII input is derivatives positioning, not cash-market flows (those are not in NSE's public archives). In 2020-2026 it did not anticipate NIFTY's next 20 sessions (`reports/india/india_institutional.json`, `history_check`), so the daily run shows it but leaves it out of the exposure score unless `--institutional-in-exposure` is given.
+
+## Swing brain and paper trading
+
+- `swing_brain.py` reviews a fixed family of 108 breakout-rule variants every month on trades that closed before the month began, trades the best one out of sample, or holds cash when none has a positive 80% lower bound. Read `references/self_evolving_brain.md` for the idea it follows, what was deliberately not copied, and the results.
+- `india_paper.py` applies the current month's rules forward on paper after each session and journals every trade in trader-memory-core. Use at least 30 closed paper trades before judging the rules.
+- `rs_leaders_test.py` checks the relative-strength watchlist historically (monthly top 10 vs the equal-weight universe and NIFTY 50).
 
 ## Resources
 
 - `references/methodology.md` - data sources, adjustment rules, universe and known limitations.
 - `references/india_calibration.md` - how Indian breadth/uptrend distributions compare with the US thresholds.
+- `references/self_evolving_brain.md` - monthly self-review design, results and limits.
 - `references/india_equity_charges.json` - dated charge schedule with sources (verify before relying on it).
 - `scripts/` - downloader, panel builder, CSV builders, VCP/RS adapters, cost model, Dhan holdings, portfolio review.

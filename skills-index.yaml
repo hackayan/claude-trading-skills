@@ -120,7 +120,7 @@ skills:
   - id: nse_public_archive
     type: web
     requirement: required
-    note: NSE cash-market bhavcopy, index closes and corporate-action (PR) archives; no API key; sequential, rate-limited downloads
+    note: NSE cash-market bhavcopy, index closes, corporate-action (PR) and participant-wise open-interest archives; no API key; sequential, rate-limited downloads
   - id: dhan
     type: broker
     requirement: optional
@@ -145,6 +145,10 @@ skills:
   - nse_portfolio_review
   - nifty_trend_and_india_vix_exposure_inputs
   - nse_market_summary_with_india_percentiles
+  - walk_forward_swing_brain_report
+  - forward_paper_ledger_and_journal
+  - rs_leaders_history_test
+  - fii_dii_index_futures_positioning
   workflows: []
 - id: relative-strength-ranker
   display_name: Relative Strength Ranker

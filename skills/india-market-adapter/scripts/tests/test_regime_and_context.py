@@ -72,6 +72,26 @@ def test_exposure_coach_reads_the_flat_inputs():
     assert (
         ce.extract_top_risk_score({"signal": "india_vix_market_stress", "top_risk_score": 35}) == 35
     )
+    assert ce.extract_institutional_score({"institutional_score": 62, "details": {}}) == 62
+
+
+def test_exposure_command_adds_institutional_only_when_fresh(tmp_path):
+    import os
+    import time
+
+    import india_daily
+
+    for name in ("market_breadth_2026.json", "uptrend_analysis_x.json", "india_regime.json"):
+        (tmp_path / name).write_text("{}")
+    (tmp_path / "india_vix_risk.json").write_text("{}")
+    inst = tmp_path / "india_institutional.json"
+    inst.write_text("{}")
+    since = time.time() - 60
+    assert "--institutional" not in india_daily.exposure_command(str(tmp_path), since)  # default
+    cmd = india_daily.exposure_command(str(tmp_path), since, use_institutional=True)
+    assert cmd[cmd.index("--institutional") + 1] == str(inst)
+    os.utime(inst, (since - 100, since - 100))  # left over from an earlier run
+    assert "--institutional" not in india_daily.exposure_command(str(tmp_path), since, True)
 
 
 def test_percentile_and_reading():

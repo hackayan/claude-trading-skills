@@ -3,7 +3,8 @@
 
 Steps: update NSE archives (bhavcopy + index closes, then corporate actions) ->
 rebuild the adjusted panel -> breadth and uptrend CSVs -> market-breadth-analyzer
-and uptrend-analyzer (unchanged, on local CSVs) -> exposure-coach -> NSE VCP screen
+and uptrend-analyzer (unchanged, on local CSVs) -> NIFTY trend, India VIX and FII/DII
+positioning inputs -> exposure-coach -> NSE VCP screen
 -> relative-strength snapshot and ranking. Every step's command and exit code is
 written to ``<output-dir>/india_daily_run.json``. No orders are placed.
 
@@ -21,7 +22,7 @@ import os
 import subprocess
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -84,6 +85,8 @@ def plan(args) -> list:
             ],
         ),
         ("india_inputs", [py, str(HERE / "build_india_regime.py"), "--output-dir", out]),
+        # FII/DII index-futures positioning (NSE participant OI archive); non-fatal.
+        ("institutional", institutional_command(args, out)),
         ("exposure_coach", None),  # built after the analyzers have written their JSON
         ("vcp", [py, str(HERE / "india_vcp.py"), "--output-dir", out]),
         (
@@ -107,11 +110,29 @@ def plan(args) -> list:
             ],
         ),
         ("summary", [py, str(HERE / "india_context.py"), "--report-dir", out]),
+        # Monthly walk-forward review (rules for the current month) and forward paper trading.
+        (
+            "swing_brain",
+            [py, str(HERE / "swing_brain.py"), "--output-dir", out, "--capital", str(args.capital)],
+        ),
+        (
+            "paper",
+            [py, str(HERE / "india_paper.py"), "--report-dir", out, "--capital", str(args.capital)],
+        ),
     ]
     return steps
 
 
-def exposure_command(out: str, since: float) -> list:
+def institutional_command(args, out: str) -> list:
+    cmd = [sys.executable, str(HERE / "fii_dii.py"), "--output-dir", out]
+    if args.skip_download:
+        return cmd + ["--skip-download"]
+    # Only recent sessions are requested; older ones are already cached.
+    start = date.today() - timedelta(days=args.days)
+    return cmd + ["--start", start.isoformat()]
+
+
+def exposure_command(out: str, since: float, use_institutional: bool = False) -> list:
     breadth = _latest(str(Path(out) / "market_breadth_2*.json"))
     uptrend = _latest(str(Path(out) / "uptrend_analysis_*.json"))
     if not breadth or not uptrend:
@@ -126,6 +147,12 @@ def exposure_command(out: str, since: float) -> list:
     stale = [p.name for p in (regime, vix) if not p.exists() or os.path.getmtime(p) < since]
     if stale:
         raise FileNotFoundError(f"India regime/VIX inputs not written by this run: {stale}")
+    institutional = Path(out) / "india_institutional.json"
+    extra = []
+    # Off by default: in 2020-2026 history the score did not anticipate NIFTY's next
+    # 20 sessions (see india_institutional.json "history_check"), so it is shown, not used.
+    if use_institutional and institutional.exists() and os.path.getmtime(institutional) >= since:
+        extra = ["--institutional", str(institutional)]
     return [
         sys.executable,
         str(SKILLS / "exposure-coach" / "scripts" / "calculate_exposure.py"),
@@ -137,6 +164,7 @@ def exposure_command(out: str, since: float) -> list:
         str(regime),
         "--top-risk",
         str(vix),
+        *extra,
         "--output-dir",
         out,
     ]
@@ -148,10 +176,17 @@ def main(argv=None) -> int:
     parser.add_argument("--days", type=int, default=10, help="Calendar days to refresh")
     parser.add_argument("--history-start", default="2018-01-01")
     parser.add_argument("--skip-download", action="store_true")
+    parser.add_argument("--capital", type=float, default=500_000.0, help="Paper account size (Rs)")
+    parser.add_argument(
+        "--institutional-in-exposure",
+        action="store_true",
+        help="Also pass the FII/DII positioning score to exposure-coach (default: report only)",
+    )
     args = parser.parse_args(argv)
     args.output_dir.mkdir(parents=True, exist_ok=True)
     log = {"started_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "steps": []}
     status = 0
+    partial = False
     run_started = time.time() - 1.0
     yahoo_cache = Path(".cache") / "india" / "yahoo_splits.json"
     yahoo_before = None
@@ -167,7 +202,9 @@ def main(argv=None) -> int:
                 continue
         if cmd is None:
             try:
-                cmd = exposure_command(str(args.output_dir), run_started)
+                cmd = exposure_command(
+                    str(args.output_dir), run_started, args.institutional_in_exposure
+                )
             except FileNotFoundError as exc:
                 log["steps"].append({"step": name, "exit_code": None, "error": str(exc)})
                 print(f"ERROR: {name}: {exc}", file=sys.stderr)
@@ -189,10 +226,19 @@ def main(argv=None) -> int:
                 file=sys.stderr,
             )
             continue
+        if code != 0 and name == "institutional":
+            # Exposure-coach runs without the institutional input; the run still ends with 1.
+            print(
+                "WARN: FII/DII positioning not updated; exposure runs without it", file=sys.stderr
+            )
+            partial = True
+            continue
         if code != 0:
             print(f"ERROR: step {name} exited {code}; stopping", file=sys.stderr)
             status = 1
             break
+    if partial and status == 0:
+        status = 1
     log["finished_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     (args.output_dir / "india_daily_run.json").write_text(
         json.dumps(log, indent=2), encoding="utf-8"

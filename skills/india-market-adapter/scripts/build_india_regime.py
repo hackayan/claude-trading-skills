@@ -7,8 +7,8 @@ market-top-detector) need US data, so this script writes two flat JSON inputs fr
 NSE's official index closes. Both rules are fixed in advance, use only data up to the
 evaluation session, and are not fitted to this sample.
 
-* Regime (NIFTY trend), the frozen market-state rule of the user's existing India
-  paper lab, applied to the NIFTY 50 close: uptrend when close > 1.015 x SMA50 and
+* Regime (NIFTY trend), a market-state rule fixed before testing, applied to the
+  NIFTY 50 close: uptrend when close > 1.015 x SMA50 and
   SMA50 is higher than 10 sessions earlier; downtrend when close < 0.985 x SMA50 and
   SMA50 is lower than 10 sessions earlier; otherwise sideways. Scores follow the
   coach's own regime scale: uptrend 80, sideways 50, downtrend 20.

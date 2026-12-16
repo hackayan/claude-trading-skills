@@ -84,6 +84,9 @@ def first_full_month(member: pd.DataFrame, size: int = DEFAULT_SIZE) -> pd.Times
     return full.index[0] if not full.empty else None
 
 
+# NSE industry labels come from Nifty Total Market (750 = Nifty 500 + Microcap 250; the
+# Microcap 250 list adds nothing beyond it, checked 16 Dec 2026). Stocks outside it are
+# "Unclassified" and count only in the "all" uptrend worksheet.
 LIST_FILES = ("ind_niftytotalmarket_list.csv", "ind_nifty500list.csv")
 
 

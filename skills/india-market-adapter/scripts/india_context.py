@@ -127,6 +127,11 @@ def build(report_dir: Path) -> dict:
         if (report_dir / "india_vix_risk.json").exists()
         else None
     )
+    out["institutional_input"] = (
+        _load(report_dir / "india_institutional.json")
+        if (report_dir / "india_institutional.json").exists()
+        else None
+    )
     exposure = _load(_latest(str(report_dir / "exposure_posture_*.json")))
     if exposure:
         out["exposure"] = {
@@ -209,6 +214,18 @@ def render(s: dict) -> str:
             f"sessions (median {d['prior_252_median']}, 80th pct {d['prior_252_p80']}); stress score "
             f"{vix['top_risk_score']}."
         )
+    inst = s.get("institutional_input")
+    if inst:
+        d = inst["details"]
+        chg = d.get("fii_net_change_5_sessions")
+        lines.append(
+            f"- FII/DII positioning ({inst['as_of']}{', STALE' if inst.get('stale') else ''}): FII index-futures "
+            f"long share {d['fii_index_futures_long_share_pct']}% (net {d['fii_index_futures_net_contracts']:+,} "
+            f"contracts{'' if chg is None else f', 5-session change {chg:+,}'}); DII long share "
+            f"{d['dii_index_futures_long_share_pct']}%; institutional score {inst['institutional_score']} "
+            "(percentile vs prior 252 sessions). Shown only: it did not anticipate NIFTY's next "
+            "20 sessions in 2020-2026 history, so exposure-coach does not use it by default."
+        )
     e = s.get("exposure")
     if e:
         lines.append(
@@ -224,6 +241,8 @@ def render(s: dict) -> str:
         "dispersed (references/india_calibration.md). Use the percentiles for the Indian context.",
         "- The NIFTY trend and India VIX inputs stand in for the US-only macro-regime and "
         "market-top skills; India VIX measures volatility stress, not topping risk.",
+        "- FII/DII figures are derivatives open interest from NSE's participant archive, not "
+        "cash-market buying/selling; part of FII futures exposure hedges cash holdings.",
     ]
     return "\n".join(lines) + "\n"
 

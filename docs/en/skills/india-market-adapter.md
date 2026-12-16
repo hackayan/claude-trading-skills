@@ -45,7 +45,7 @@ Run the repository's market-regime, swing-screening and portfolio routines on In
 
 ## 3. Prerequisites
 
-- NSE cash-market bhavcopy, index closes and corporate-action (PR) archives; no API key; sequential, rate-limited downloads; Read-only GET /v2/holdings on Dhan's free Trading API (DHAN_ACCESS_TOKEN from the local environment); no order code; Panel adjustment, breadth/uptrend CSVs, charges and sizing run offline on the cache
+- NSE cash-market bhavcopy, index closes, corporate-action (PR) and participant-wise open-interest archives; no API key; sequential, rate-limited downloads; Read-only GET /v2/holdings on Dhan's free Trading API (DHAN_ACCESS_TOKEN from the local environment); no order code; Paced Yahoo Finance split lookups (yfinance) to cross-check unexplained NSE price breaks; cached locally; Panel adjustment, breadth/uptrend CSVs, charges and sizing run offline on the cache
 - Python 3.9+ recommended
 
 ---
@@ -118,8 +118,16 @@ python3 $S/dhan_holdings.py           # needs DHAN_ACCESS_TOKEN in the local env
 python3 $S/india_portfolio_review.py --dhan-json state/india/dhan_holdings_<date>.json
 ```
 
-`india_daily.py` runs steps 1-4 in order, adds the NIFTY trend and India VIX inputs to
-exposure-coach (`build_india_regime.py`), writes the one-page summary with India
+```bash
+# 6. Monthly self-review ("brain"), forward paper trading, and the RS history test
+python3 $S/swing_brain.py --output-dir reports/india --capital 500000
+python3 $S/india_paper.py --capital 500000
+python3 $S/rs_leaders_test.py --output-dir reports/india --top 10
+```
+
+`india_daily.py` runs steps 1-4 and 6 (brain and paper) in order, adds the NIFTY trend and India VIX inputs to
+exposure-coach (`build_india_regime.py`), reports FII/DII positioning (`fii_dii.py`; passed
+to exposure-coach only with `--institutional-in-exposure`), writes the one-page summary with India
 percentiles (`india_context.py`, `reports/india/india_market_summary_<date>.md`), and
 stops at the first failure. Read the summary first: it shows each analyzer zone next to
 the reading's percentile in India's own history.
@@ -133,6 +141,7 @@ the reading's percentile in India's own history.
 - `skills/india-market-adapter/references/india_calibration.md`
 - `skills/india-market-adapter/references/india_equity_charges.json`
 - `skills/india-market-adapter/references/methodology.md`
+- `skills/india-market-adapter/references/self_evolving_brain.md`
 
 **Scripts:**
 
@@ -143,12 +152,18 @@ the reading's percentile in India's own history.
 - `skills/india-market-adapter/scripts/calibrate_thresholds.py`
 - `skills/india-market-adapter/scripts/corporate_actions.py`
 - `skills/india-market-adapter/scripts/dhan_holdings.py`
+- `skills/india-market-adapter/scripts/fii_dii.py`
 - `skills/india-market-adapter/scripts/india_context.py`
 - `skills/india-market-adapter/scripts/india_costs.py`
 - `skills/india-market-adapter/scripts/india_daily.py`
 - `skills/india-market-adapter/scripts/india_panel.py`
+- `skills/india-market-adapter/scripts/india_paper.py`
 - `skills/india-market-adapter/scripts/india_portfolio_review.py`
 - `skills/india-market-adapter/scripts/india_universe.py`
 - `skills/india-market-adapter/scripts/india_vcp.py`
 - `skills/india-market-adapter/scripts/nse_archive.py`
+- `skills/india-market-adapter/scripts/rs_leaders_test.py`
+- `skills/india-market-adapter/scripts/swing_brain.py`
+- `skills/india-market-adapter/scripts/swing_signals.py`
+- `skills/india-market-adapter/scripts/swing_trades.py`
 - `skills/india-market-adapter/scripts/yahoo_splits.py`

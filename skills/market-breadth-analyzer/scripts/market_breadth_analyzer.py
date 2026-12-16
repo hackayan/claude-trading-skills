@@ -132,7 +132,7 @@ def main():
         {"endpoint": safe_source_url(args.summary_url), "as_of_verified": False}
     ]
 
-    freshness = check_data_freshness(detail_rows)
+    freshness = check_data_freshness(detail_rows, detail_url=args.detail_url)
     if freshness.get("warning"):
         print(f"  WARNING: {freshness['warning']}")
     else:
