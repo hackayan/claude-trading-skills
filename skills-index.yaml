@@ -152,6 +152,7 @@ skills:
   - fii_dii_index_futures_positioning
   - monte_carlo_risk_checks
   - option_position_monte_carlo
+  - risk_adjusted_strategy_scorecard
   workflows: []
 - id: relative-strength-ranker
   display_name: Relative Strength Ranker

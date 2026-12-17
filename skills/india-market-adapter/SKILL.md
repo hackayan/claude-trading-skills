@@ -68,6 +68,7 @@ python3 $S/rs_leaders_test.py --output-dir reports/india --top 10
 ```bash
 # 7. Monte Carlo risk checks (weekly) and option practice (on demand; no orders)
 python3 $S/monte_carlo.py --report-dir reports/india --sims 10000
+python3 $S/strategy_scorecard.py --report-dir reports/india --risk-free 6.5
 python3 $S/option_mc.py --symbol BANKNIFTY --expiry 2026-12-29 --short-delta 0.15 --width 500
 ```
 
@@ -98,6 +99,7 @@ the reading's percentile in India's own history.
 
 - `monte_carlo.py` resamples the walk-forward output (stationary block bootstrap): path risk of the equal-size brain, the static rules and NIFTY 50 drawn jointly; losing streaks; risk per trade (the portfolio re-run on history at 0.25-2%); the paper expectation band; and a random-entry test (same day, stop distance, exit rule and costs, random stock). It checks itself: the 1% re-run must reproduce the walk-forward equal-size result, otherwise it exits 1. The weekly review places the paper ledger in the band (`mc_band`); a result below the 5th percentile after 30 trades counts as below history.
 - `option_mc.py` prices an index-option position from the NSE F&O bhavcopy (Black-76 implied volatility and delta), builds a delta-based iron condor or takes `--legs`, and simulates expiry P&L after all charges (`references/india_fo_charges.json`) under historical, volatility-scaled historical and implied-volatility scenarios. Practice only: it never places orders.
+- `strategy_scorecard.py` asks whether a strategy is worth its risk: Sharpe and Sortino ratios on returns above a 6.5% fixed-deposit rate (with 90% bootstrap ranges), Calmar ratio, longest time under water, and the trade figures (trades per month, win rate, average win and loss, payoff ratio, expectancy). A strategy is called better than NIFTY 50 only if its Sortino ratio is higher in at least 90% of jointly resampled histories. The weekly task runs it after the Monte Carlo checks.
 - Read `references/monte_carlo.md` for the methods, the results and how to read them.
 
 ## Resources

@@ -118,3 +118,25 @@ the implied volatility, the condor sold volatility below what the index was deli
 - Trade-sequence studies ignore overlap between positions; the daily-path studies include it.
 - Option results ignore early exits, adjustments, margin, slippage beyond settlement prices
   and exchange holidays inside the holding period.
+
+## Risk-adjusted scorecard (`strategy_scorecard.py`)
+
+Added 18 Dec 2026 after a Dhan "AI and Algos" video ("Is your trading strategy actually
+profitable?"): judge a strategy by return per unit of risk, not by return alone. The
+video's subscription-algo platform part is not used; only the evaluation method is.
+
+- Sharpe ratio on returns above a 6.5% fixed-deposit rate; Sortino ratio on the same excess
+  return over downside deviation only (fast gains are not penalised). Rule of thumb quoted
+  in the video: Sortino below 1 weak, 1-2 good, above 2 excellent.
+- Calmar ratio, longest time under water (peak to new peak), current drawdown, and the trade
+  figures the video lists (trades per month, win rate, average win and loss, payoff ratio).
+- Six years give an uncertain ratio, so each comes with a 90% stationary-bootstrap range, and
+  a strategy is called better than NIFTY 50 only when its Sortino ratio is higher in at least
+  90% of jointly resampled histories.
+
+Result (data to 17 Dec 2026): after the 6.5% risk-free rate every curve reads "weak" -
+Sortino 0.59 for the equal-size brain (90% range -0.35 to 1.63), 0.91 for the static rules
+and 0.50 for NIFTY 50. The brain beat NIFTY's Sortino in 56% of resamples and the static
+rules in 74%, so neither is shown to be better than NIFTY 50 on a risk-adjusted basis. The
+trades themselves have a positive expectancy (+0.27R and +0.38R) with 34-38% win rates and
+payoff ratios of 2.4-3.2; the weakness is the long time under water (687 and 811 days).

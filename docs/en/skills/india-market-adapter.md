@@ -129,6 +129,7 @@ python3 $S/rs_leaders_test.py --output-dir reports/india --top 10
 ```bash
 # 7. Monte Carlo risk checks (weekly) and option practice (on demand; no orders)
 python3 $S/monte_carlo.py --report-dir reports/india --sims 10000
+python3 $S/strategy_scorecard.py --report-dir reports/india --risk-free 6.5
 python3 $S/option_mc.py --symbol BANKNIFTY --expiry 2026-12-29 --short-delta 0.15 --width 500
 ```
 
@@ -175,6 +176,7 @@ the reading's percentile in India's own history.
 - `skills/india-market-adapter/scripts/nse_archive.py`
 - `skills/india-market-adapter/scripts/option_mc.py`
 - `skills/india-market-adapter/scripts/rs_leaders_test.py`
+- `skills/india-market-adapter/scripts/strategy_scorecard.py`
 - `skills/india-market-adapter/scripts/swing_brain.py`
 - `skills/india-market-adapter/scripts/swing_signals.py`
 - `skills/india-market-adapter/scripts/swing_trades.py`
