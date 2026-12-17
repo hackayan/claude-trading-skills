@@ -88,62 +88,79 @@ def save_ledger(path: Path, ledger: dict) -> None:
 
 
 def journal(args: list, cwd: Path) -> str:
-    """Run trader-memory-core's CLI; return stdout (raises on failure)."""
+    """Run trader-memory-core's CLI; return stdout and stderr together (raises on failure).
+
+    The CLI reports the new thesis id on stdout ("Registered 1 thesis(es): th_...") and
+    logs it on stderr ("INFO: Registered thesis th_..."); both are searched.
+    """
     out = subprocess.run(
         [sys.executable, str(TMC), *args], cwd=cwd, capture_output=True, text=True, check=False
     )
     if out.returncode != 0:
         raise RuntimeError(f"trader-memory-core failed: {out.stderr.strip()[:300]}")
-    return out.stdout
+    return f"{out.stdout}\n{out.stderr}"
 
 
-def journal_open(state_dir: Path, pos: dict, cwd: Path) -> str | None:
-    spec = {
-        "ticker": pos["symbol"],
-        "thesis_type": "pivot_breakout",
-        "thesis_statement": f"Paper: NSE base breakout ({pos['variant']}), signal {pos['signal_date']}",
-        "entry": {"target_price": pos["entry"]},
-        "exit": {"stop_loss": pos["stop"]},
-    }
-    spec_path = state_dir.parent / f"spec_{pos['symbol']}_{pos['entry_date']}.json".replace(
-        "&", "_"
-    )
-    spec_path.write_text(json.dumps(spec), encoding="utf-8")
-    try:
-        text = journal(
-            [
-                "ingest",
-                "--source",
-                "manual",
-                "--input",
-                str(spec_path),
-                "--state-dir",
-                str(state_dir),
-            ],
-            cwd,
+THESIS_ID = re.compile(r"Registered (?:thesis|\d+ thesis\(es\):) (th_[A-Za-z0-9_]+)")
+
+
+def thesis_status(state_dir: Path, tid: str) -> str | None:
+    path = state_dir / f"{tid}.yaml"
+    if not path.exists():
+        return None
+    m = re.search(r"^status: (\S+)", path.read_text(encoding="utf-8"), re.MULTILINE)
+    return m.group(1) if m else None
+
+
+def journal_open(state_dir: Path, pos: dict, cwd: Path, save=lambda: None) -> str | None:
+    """Register the paper fill as a thesis and walk it to ACTIVE.
+
+    Resumable: the thesis id is saved in the ledger right after registration, and each
+    later step runs only if the thesis has not reached it yet, so a crash between steps
+    never creates a duplicate thesis.
+    """
+    tid = pos.get("thesis_id")
+    if not tid:
+        spec = {
+            "ticker": pos["symbol"],
+            "thesis_type": "pivot_breakout",
+            "thesis_statement": f"Paper: NSE base breakout ({pos['variant']}), signal {pos['signal_date']}",
+            "entry_price": pos["entry"],
+            "entry_date": pos["entry_date"],
+            "stop_loss": pos["stop"],  # the manual adapter reads flat keys
+            "shares": pos["shares"],
+        }
+        spec_path = state_dir.parent / f"spec_{pos['symbol']}_{pos['entry_date']}.json".replace(
+            "&", "_"
         )
-        m = re.search(r"Registered thesis (\S+)", text)
+        spec_path.write_text(json.dumps(spec), encoding="utf-8")
+        try:
+            text = journal(
+                [
+                    "ingest",
+                    "--source",
+                    "manual",
+                    "--input",
+                    str(spec_path),
+                    "--state-dir",
+                    str(state_dir),
+                ],
+                cwd,
+            )
+        finally:
+            spec_path.unlink(missing_ok=True)
+        m = THESIS_ID.search(text)
         if not m:
             return None
-        tid = m.group(1)
+        tid = pos["thesis_id"] = m.group(1)
+        save()
+    store = ["store", "--state-dir", str(state_dir)]
+    if thesis_status(state_dir, tid) == "IDEA":
+        journal([*store, "transition", tid, "ENTRY_READY", "--reason", "paper fill"], cwd)
+    if thesis_status(state_dir, tid) == "ENTRY_READY":
         journal(
             [
-                "store",
-                "--state-dir",
-                str(state_dir),
-                "transition",
-                tid,
-                "ENTRY_READY",
-                "--reason",
-                "paper fill",
-            ],
-            cwd,
-        )
-        journal(
-            [
-                "store",
-                "--state-dir",
-                str(state_dir),
+                *store,
                 "open-position",
                 tid,
                 "--actual-price",
@@ -155,9 +172,9 @@ def journal_open(state_dir: Path, pos: dict, cwd: Path) -> str | None:
             ],
             cwd,
         )
-        return tid
-    finally:
-        spec_path.unlink(missing_ok=True)
+    if thesis_status(state_dir, tid) != "ACTIVE":
+        raise RuntimeError(f"thesis {tid} for {pos['symbol']} did not reach ACTIVE")
+    return tid
 
 
 def journal_close(state_dir: Path, pos: dict, cwd: Path) -> None:
@@ -192,7 +209,7 @@ def sync_journal(ledger: dict, state_dir: Path, cwd: Path, save) -> None:
     """Write pending journal entries, saving the ledger after each one (idempotent on rerun)."""
     for pos in ledger["positions"] + ledger["closed"]:
         if pos.get("journal_open_pending"):
-            tid = journal_open(state_dir, pos, cwd)
+            tid = journal_open(state_dir, pos, cwd, save)
             if not tid:
                 raise RuntimeError(f"trader-memory-core returned no thesis id for {pos['symbol']}")
             pos["thesis_id"], pos["journal_open_pending"] = tid, False

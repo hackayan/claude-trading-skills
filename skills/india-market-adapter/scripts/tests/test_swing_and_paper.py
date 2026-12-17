@@ -295,3 +295,37 @@ def test_month_variants_and_journal_sync_are_idempotent(tmp_path, monkeypatch):
         and len(saves) == 2
         and ledger["positions"][0]["thesis_id"] == "th_9"
     )
+
+
+def _fill(symbol="GLEN"):
+    return {
+        "symbol": symbol,
+        "signal_date": "2026-12-16",
+        "variant": "0.2|1.0|breadth|trail50",
+        "entry_date": "2026-12-17",
+        "entry": 3113.0,
+        "fill": 3116.11,
+        "stop": 2863.96,
+        "shares": 19,
+        "thesis_id": None,
+        "journal_open_pending": True,
+    }
+
+
+def test_journal_open_with_the_real_trader_memory_cli(tmp_path):
+    """No mocks: the paper journal must parse the CLI's real output (17 Dec failure)."""
+    import india_paper
+
+    theses = tmp_path / "theses"
+    theses.mkdir()
+    pos = _fill()
+    saves = []
+    tid = india_paper.journal_open(theses, pos, tmp_path, lambda: saves.append(1))
+    assert tid and tid.startswith("th_glen")
+    assert pos["thesis_id"] == tid and saves  # id saved before the transitions run
+    text = (theses / f"{tid}.yaml").read_text(encoding="utf-8")
+    assert "status: ACTIVE" in text
+    assert "stop_loss: 2863.96" in text
+    # rerun after a crash between steps resumes the same thesis, no duplicate
+    assert india_paper.journal_open(theses, pos, tmp_path, lambda: None) == tid
+    assert len(list(theses.glob("th_*.yaml"))) == 1
