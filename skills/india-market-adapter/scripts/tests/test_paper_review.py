@@ -50,3 +50,20 @@ def test_verdict_after_thirty_trades():
         {"brain_portfolio_fills": hist_fills},
     )
     assert "edge has held" in render(good, "2027-03-01")
+
+
+def test_monte_carlo_band_in_review():
+    import numpy as np
+
+    hist_r = np.array([2.0, -1.0, -1.0] * 100)
+    wide = {"trades": 300, "win_rate_pct": 33, "mean_r": 0.0, "mean_r_95ci": [-5.0, 5.0]}
+    s = summarize(
+        _ledger([-1.0] * JUDGE_AT),
+        pd.Series(dtype=float),
+        {"brain_equal_size_portfolio_fills": wide, "brain_portfolio_fills": None},
+        hist_r,
+    )
+    assert s["history_portfolio_fills"] == wide  # the base-risk portfolio is preferred
+    assert s["mc_band"]["trades"] == JUDGE_AT and s["mc_band"]["percentile"] < 5
+    text = render(s, "2027-03-01")
+    assert "Monte Carlo band" in text and "BELOW the historical range" in text

@@ -9,6 +9,7 @@
 | Corporate actions | `PR{DDMMYY}.zip` -> `Bc*.csv` (action, ex-date, purpose) and `Pd*.csv` (`CORP_IND` ex-flags) | NSE's own record of bonuses, splits, consolidations, dividends, rights, demergers. |
 | Symbol renames | `content/equities/symbolchange.csv` | Joined only when the ISIN is unchanged or the new symbol's first previous close equals the old last close (within 1%). |
 | Industry labels | `ind_niftytotalmarket_list.csv`, `ind_nifty500list.csv` | Current labels applied to history (classification look-ahead; documented). |
+| F&O end-of-day prices (option practice) | UDiFF `BhavCopy_NSE_FO_0_0_0_YYYYMMDD_F_0000.csv.zip` | Settlement prices, open interest and lot sizes; fetched one date at a time by `option_mc.py` (see `monte_carlo.md`). |
 | Account holdings (optional) | Dhan `GET /v2/holdings` (free Trading API) | Read-only; token from the local environment only. |
 
 Every calendar day is probed, weekends included, because NSE holds occasional

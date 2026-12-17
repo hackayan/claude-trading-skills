@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0",
+  "verified_on": "2026-12-17",
+  "scope": "NSE equity index options and futures, individual client, Dhan brokerage. Rates are percentages of premium (options) or turnover (futures) unless stated.",
+  "sources": [
+    {
+      "name": "Dhan pricing page (Rs 20 per executed F&O order; brokerage also on expired, exercised and assigned option contracts)",
+      "url": "https://dhan.co/pricing/"
+    },
+    {
+      "name": "Zerodha charges page (statutory F&O rates: STT/CTT, NSE transaction charges, SEBI, stamp, IPFT, GST base)",
+      "url": "https://zerodha.com/charges/"
+    }
+  ],
+  "notes": [
+    "Dhan's pricing page lists F&O brokerage but not the statutory F&O rates; those are taken from a second broker's published schedule, which lists no effective-from dates. Check the NSE and SEBI circulars before relying on exact rupee amounts.",
+    "Option STT 0.15% of premium on the sell side and 0.15% of intrinsic value on bought options that are exercised; futures STT 0.05% on the sell side. 2026 broker guides attribute the option premium rate (previously 0.1%) to Union Budget 2026.",
+    "Index options are cash-settled: a long leg that ends in the money is exercised and pays STT on its intrinsic value; a short leg that is assigned pays no exercise STT.",
+    "Brokerage of Rs 20 is charged on each leg that expires, is exercised or is assigned (Dhan footnote), modelled as one order per leg at expiry.",
+    "GST 18% applies to brokerage, exchange transaction charges, SEBI fees and IPFT."
+  ],
+  "gst_pct": 18.0,
+  "options": {
+    "brokerage_per_order_rupees": 20.0,
+    "brokerage_at_expiry_per_leg_rupees": 20.0,
+    "stt_sell_premium_pct": 0.15,
+    "stt_exercise_intrinsic_pct": 0.15,
+    "exchange_txn_premium_pct": 0.03553,
+    "sebi_fee_pct": 0.0001,
+    "ipft_pct": 0.0000001,
+    "stamp_buy_pct": 0.003
+  },
+  "futures": {
+    "brokerage_per_order_rupees": 20.0,
+    "stt_sell_pct": 0.05,
+    "exchange_txn_pct": 0.00183,
+    "sebi_fee_pct": 0.0001,
+    "ipft_pct": 0.0000001,
+    "stamp_buy_pct": 0.002
+  }
+}

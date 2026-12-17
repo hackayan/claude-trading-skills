@@ -65,6 +65,12 @@ python3 $S/india_paper_review.py --report-dir reports/india   # weekly
 python3 $S/rs_leaders_test.py --output-dir reports/india --top 10
 ```
 
+```bash
+# 7. Monte Carlo risk checks (weekly) and option practice (on demand; no orders)
+python3 $S/monte_carlo.py --report-dir reports/india --sims 10000
+python3 $S/option_mc.py --symbol BANKNIFTY --expiry 2026-12-29 --short-delta 0.15 --width 500
+```
+
 `india_daily.py` runs steps 1-4 and 6 (brain and paper) in order, adds the NIFTY trend and India VIX inputs to
 exposure-coach (`build_india_regime.py`), reports FII/DII positioning (`fii_dii.py`; passed
 to exposure-coach only with `--institutional-in-exposure`), writes the one-page summary with India
@@ -88,10 +94,18 @@ the reading's percentile in India's own history.
 - `india_paper_review.py` (weekly, read-only) summarizes the paper ledger: closed-trade win rate and mean R with a bootstrap 95% range next to the walk-forward history, marked equity and largest drop against NIFTY 50, and whether the 30-trade mark is reached (`reports/india/india_paper_weekly_<date>.md`).
 - `rs_leaders_test.py` checks the relative-strength watchlist historically (monthly top 10 vs the equal-weight universe and NIFTY 50).
 
+## Monte Carlo checks
+
+- `monte_carlo.py` resamples the walk-forward output (stationary block bootstrap): path risk of the equal-size brain, the static rules and NIFTY 50 drawn jointly; losing streaks; risk per trade (the portfolio re-run on history at 0.25-2%); the paper expectation band; and a random-entry test (same day, stop distance, exit rule and costs, random stock). It checks itself: the 1% re-run must reproduce the walk-forward equal-size result, otherwise it exits 1. The weekly review places the paper ledger in the band (`mc_band`); a result below the 5th percentile after 30 trades counts as below history.
+- `option_mc.py` prices an index-option position from the NSE F&O bhavcopy (Black-76 implied volatility and delta), builds a delta-based iron condor or takes `--legs`, and simulates expiry P&L after all charges (`references/india_fo_charges.json`) under historical, volatility-scaled historical and implied-volatility scenarios. Practice only: it never places orders.
+- Read `references/monte_carlo.md` for the methods, the results and how to read them.
+
 ## Resources
 
 - `references/methodology.md` - data sources, adjustment rules, universe and known limitations.
 - `references/india_calibration.md` - how Indian breadth/uptrend distributions compare with the US thresholds.
 - `references/self_evolving_brain.md` - monthly self-review design, results and limits.
 - `references/india_equity_charges.json` - dated charge schedule with sources (verify before relying on it).
+- `references/monte_carlo.md` - Monte Carlo methods, results and limits.
+- `references/india_fo_charges.json` - dated F&O charge schedule with sources (verify before relying on it).
 - `scripts/` - downloader, panel builder, CSV builders, VCP/RS adapters, cost model, Dhan holdings, portfolio review.

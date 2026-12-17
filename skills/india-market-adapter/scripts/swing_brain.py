@@ -437,6 +437,10 @@ def main(argv=None) -> int:
         "brain_portfolio_fills": trade_stats(brain["fills"]["r_net"])
         if brain and not brain["fills"].empty
         else None,
+        # Paper trading uses the brain's rules at base risk, so these are its comparison set.
+        "brain_equal_size_portfolio_fills": trade_stats(brain_flat["fills"]["r_net"])
+        if brain_flat and not brain_flat["fills"].empty
+        else None,
         "static_portfolio_fills": trade_stats(stat_pf["fills"]["r_net"])
         if not stat_pf["fills"].empty
         else None,
@@ -473,6 +477,14 @@ def main(argv=None) -> int:
         oos.to_csv(args.output_dir / "swing_brain_oos_trades.csv", index=False)
     if brain:
         brain["equity"].to_csv(args.output_dir / "swing_brain_equity.csv")
+    # Inputs for monte_carlo.py: the equal-size brain (the paper-trading rules) and the
+    # static default, as daily equity, the trades the portfolio took, and all signals.
+    if brain_flat:
+        brain_flat["equity"].to_csv(args.output_dir / "swing_brain_equal_equity.csv")
+        brain_flat["fills"].to_csv(args.output_dir / "swing_brain_equal_fills.csv", index=False)
+    stat_pf["equity"].to_csv(args.output_dir / "swing_static_equity.csv")
+    stat_pf["fills"].to_csv(args.output_dir / "swing_static_fills.csv", index=False)
+    static.to_csv(args.output_dir / "swing_static_trades.csv", index=False)
     (args.output_dir / "swing_brain_report.md").write_text(render(result), encoding="utf-8")
     print(
         json.dumps(
@@ -525,6 +537,7 @@ def render(r: dict) -> str:
         "(8-position and cash limits). Trades actually taken by the portfolio:",
         "",
         f"- Brain: {r['brain_portfolio_fills']}",
+        f"- Brain, equal size (the paper-trading rules): {r.get('brain_equal_size_portfolio_fills')}",
         f"- Static default: {r['static_portfolio_fills']}",
         f"Signals: {r['candidates']} candidate breakouts; {r['skipped_chase']} skipped for opening > 5% above the base.",
         "",

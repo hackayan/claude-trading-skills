@@ -45,7 +45,7 @@ Run the repository's market-regime, swing-screening and portfolio routines on In
 
 ## 3. Prerequisites
 
-- NSE cash-market bhavcopy, index closes, corporate-action (PR) and participant-wise open-interest archives; no API key; sequential, rate-limited downloads; Read-only GET /v2/holdings on Dhan's free Trading API (DHAN_ACCESS_TOKEN from the local environment); no order code; Paced Yahoo Finance split lookups (yfinance) to cross-check unexplained NSE price breaks; cached locally; Panel adjustment, breadth/uptrend CSVs, charges and sizing run offline on the cache
+- NSE cash-market bhavcopy, index closes, corporate-action (PR), participant-wise open-interest and F&O bhavcopy archives; no API key; sequential, rate-limited downloads; Read-only GET /v2/holdings on Dhan's free Trading API (DHAN_ACCESS_TOKEN from the local environment); no order code; Paced Yahoo Finance split lookups (yfinance) to cross-check unexplained NSE price breaks; cached locally; Panel adjustment, breadth/uptrend CSVs, charges and sizing run offline on the cache
 - Python 3.9+ recommended
 
 ---
@@ -126,6 +126,12 @@ python3 $S/india_paper_review.py --report-dir reports/india   # weekly
 python3 $S/rs_leaders_test.py --output-dir reports/india --top 10
 ```
 
+```bash
+# 7. Monte Carlo risk checks (weekly) and option practice (on demand; no orders)
+python3 $S/monte_carlo.py --report-dir reports/india --sims 10000
+python3 $S/option_mc.py --symbol BANKNIFTY --expiry 2026-12-29 --short-delta 0.15 --width 500
+```
+
 `india_daily.py` runs steps 1-4 and 6 (brain and paper) in order, adds the NIFTY trend and India VIX inputs to
 exposure-coach (`build_india_regime.py`), reports FII/DII positioning (`fii_dii.py`; passed
 to exposure-coach only with `--institutional-in-exposure`), writes the one-page summary with India
@@ -141,7 +147,9 @@ the reading's percentile in India's own history.
 
 - `skills/india-market-adapter/references/india_calibration.md`
 - `skills/india-market-adapter/references/india_equity_charges.json`
+- `skills/india-market-adapter/references/india_fo_charges.json`
 - `skills/india-market-adapter/references/methodology.md`
+- `skills/india-market-adapter/references/monte_carlo.md`
 - `skills/india-market-adapter/references/self_evolving_brain.md`
 
 **Scripts:**
@@ -163,7 +171,9 @@ the reading's percentile in India's own history.
 - `skills/india-market-adapter/scripts/india_portfolio_review.py`
 - `skills/india-market-adapter/scripts/india_universe.py`
 - `skills/india-market-adapter/scripts/india_vcp.py`
+- `skills/india-market-adapter/scripts/monte_carlo.py`
 - `skills/india-market-adapter/scripts/nse_archive.py`
+- `skills/india-market-adapter/scripts/option_mc.py`
 - `skills/india-market-adapter/scripts/rs_leaders_test.py`
 - `skills/india-market-adapter/scripts/swing_brain.py`
 - `skills/india-market-adapter/scripts/swing_signals.py`
